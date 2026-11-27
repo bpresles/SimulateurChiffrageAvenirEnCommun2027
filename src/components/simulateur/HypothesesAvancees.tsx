@@ -15,7 +15,7 @@ interface Props {
 }
 
 export function HypothesesAvancees({ params, rho, setRho, setParam, bonificationMd }: Props) {
-  const lecture = ['risqueSpread', 'pib2025', 'tauxRecettesPubliques', 'deficitTendanciel', 'dette2026', 'stockBce', 'partImporteeDemande'] as const
+  const lecture = ['risqueSpread', 'pib2025', 'tauxRecettesPubliques', 'deficitTendanciel', 'dette2026', 'tauxChomage2026', 'populationActive', 'stockBce', 'partImporteeDemande'] as const
   return (
     <details className="rounded-xl border border-line bg-surface p-4 shadow-sm">
       <summary className="cursor-pointer text-base font-bold">Hypothèses avancées</summary>

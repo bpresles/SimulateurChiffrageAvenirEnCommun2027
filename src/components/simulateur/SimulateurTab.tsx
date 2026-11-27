@@ -84,6 +84,54 @@ function NoteCroissance({ t, rendementPct, substitution, dureeInvest }: { t: Tra
   )
 }
 
+function NoteChomage({ t }: { t: Trajectoires }) {
+  const debut = t.programme[0]
+  const fin = t.programme[t.programme.length - 1]
+  const effetFin = t.effets[t.effets.length - 1]
+  const ecart = fin.tauxChomagePct - t.tendanciel[t.tendanciel.length - 1].tauxChomagePct
+  const unite = Math.abs(ecart) < 2 ? 'point' : 'points'
+  const pourvusChomeurs = Math.round((effetFin.emploisPourvusChomeurs + effetFin.emploisInduitsPourvusChomeurs) / 1000) * 1000
+  const immigres = Math.round(effetFin.travailleursImmigres / 1000) * 1000
+  return (
+    <>
+      Départ au niveau du 3<sup>e</sup> trimestre 2026 ({fmtPct(debut.tauxChomagePct)}, Insee, S51), maintenu constant en tendanciel sur une base de{' '}
+      {fmtNombre(hv('populationActive') / 1e6, 2)} millions d’actifs (S52). En {fin.annee}, les filières d’investissement pourvoient{' '}
+      {fmtNombre(pourvusChomeurs, 0)} emplois par des chômeurs (directs et induits) et {fmtNombre(immigres, 0)} par des travailleurs immigrés
+      (qui s’ajoutent à la population active), ramenant le taux de chômage à {fmtPct(fin.tauxChomagePct)} ({fmtNombre(ecart, 1, true)} {unite}).
+      Calcul simplifié à un pour un, sans flexion du halo autour du chômage ni créations de postes publics du cadrage ; emplois de 8 filières sur 10 non sourcés.
+    </>
+  )
+}
+
+function NoteRecettes({ t }: { t: Trajectoires }) {
+  const p30 = t.programme.find((p) => p.annee === 2030)!
+  const t30 = t.tendanciel.find((p) => p.annee === 2030)!
+  const ecart = p30.recettesPct - t30.recettesPct
+  const unite = Math.abs(ecart) < 2 ? 'point' : 'points'
+  return (
+    <>
+      Tendanciel constant à {fmtPct(t30.recettesPct)} du PIB (Insee, S11). En 2030, le programme porte les recettes publiques à{' '}
+      {fmtPct(p30.recettesPct)} du PIB ({fmtNombre(ecart, 1, true)} {unite}), en incluant les prélèvements nouveaux, les recettes sur le surcroît d’activité,
+      la régularisation, l’effet direct de l’électricité et la réaffectation CADES lorsqu’elle est comptée dans le solde.
+    </>
+  )
+}
+
+function NoteDepenses({ t }: { t: Trajectoires }) {
+  const p30 = t.programme.find((p) => p.annee === 2030)!
+  const t30 = t.tendanciel.find((p) => p.annee === 2030)!
+  const ecart = p30.depensesPct - t30.depensesPct
+  const unite = Math.abs(ecart) < 2 ? 'point' : 'points'
+  return (
+    <>
+      Point de départ à {fmtPct(t.tendanciel[0].depensesPct)} du PIB en 2026 (recettes de {fmtPct(hv('tauxRecettesPubliques'))} plus déficit de{' '}
+      {fmtPct(-hv('deficitTendanciel'))}). En 2030, le programme porte les dépenses publiques à {fmtPct(p30.depensesPct)} du PIB (
+      {fmtNombre(ecart, 1, true)} {unite} par rapport au tendanciel) : dépenses nouvelles, dépenses des nouveaux habitants et frictions,
+      nettes des coûts évités et des économies d’intérêts des leviers monétaires hors CADES (Recettes − Dépenses = Solde).
+    </>
+  )
+}
+
 const ANNEES_EFFET = ANNEES.filter((a) => a >= 2027)
 const DEBUT = ANNEES[0]
 const FIN = ANNEES[ANNEES.length - 1]
@@ -122,6 +170,7 @@ function DecompositionEffet({ t, params }: { t: Trajectoires; params: Simulation
     ['dont pourvus par des chômeurs du métier', (e) => e.emploisPourvusChomeurs],
     ['dont pourvus par des travailleurs immigrés', (e) => e.travailleursImmigres],
     ['dont non créés, faute de chômeur ni de nouvel arrivant', (e) => e.emploisNonCrees],
+    ['Emplois induits par le multiplicateur (supposés pourvus par des chômeurs)', (e) => e.emploisInduitsPourvusChomeurs],
     ['Migrants nets supplémentaires (stock, travailleurs ÷ 0,7)', (e) => e.migrantsSupplementaires],
     ['Solde migratoire supplémentaire de l’année', (e) => e.soldeMigratoireSupplementaire],
   ]
@@ -299,21 +348,59 @@ export function SimulateurTab({ etat, modele }: { etat: Etat; modele: Modele }) 
 
       <Carte titre={`Trajectoire ${PERIODE}`}>
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <div className="lg:col-span-2">
-            <Courbes
-              titre="Croissance du PIB en volume, % par an"
-              description={`Croissance annuelle du PIB hors inflation de ${DEBUT} à ${FIN}, avec le programme et en tendanciel.`}
-              annees={ANNEES}
-              unite="% par an"
-              note={<NoteCroissance t={t} rendementPct={params.rendementCapitalPct} substitution={params.substitutionImports} dureeInvest={params.dureeMonteeInvestissement} />}
-              domaine={[0, 2]}
-              decimales={1}
-              series={[
-                { nom: 'Avec le programme', couleur: 'var(--color-brand)', valeurs: t.programme.map((p) => p.croissanceReellePct) },
-                { nom: 'Tendanciel', couleur: 'var(--color-ink-soft)', pointille: true, valeurs: t.tendanciel.map((p) => p.croissanceReellePct) },
-              ]}
-            />
-          </div>
+          <Courbes
+            titre="Croissance du PIB en volume, % par an"
+            description={`Croissance annuelle du PIB hors inflation de ${DEBUT} à ${FIN}, avec le programme et en tendanciel.`}
+            annees={ANNEES}
+            unite="% par an"
+            note={<NoteCroissance t={t} rendementPct={params.rendementCapitalPct} substitution={params.substitutionImports} dureeInvest={params.dureeMonteeInvestissement} />}
+            domaine={[0, 2]}
+            decimales={1}
+            series={[
+              { nom: 'Avec le programme', couleur: 'var(--color-brand)', valeurs: t.programme.map((p) => p.croissanceReellePct) },
+              { nom: 'Tendanciel', couleur: 'var(--color-ink-soft)', pointille: true, valeurs: t.tendanciel.map((p) => p.croissanceReellePct) },
+            ]}
+          />
+          <Courbes
+            titre="Taux de chômage (BIT), % de la population active"
+            description={`Taux de chômage au sens du BIT de ${DEBUT} à ${FIN}, avec le programme et en tendanciel.`}
+            annees={ANNEES}
+            unite="% des actifs"
+            note={<NoteChomage t={t} />}
+            domaine={[5, 9]}
+            pasGraduation={1}
+            decimales={1}
+            series={[
+              { nom: 'Avec le programme', couleur: 'var(--color-brand)', valeurs: t.programme.map((p) => p.tauxChomagePct) },
+              { nom: 'Tendanciel', couleur: 'var(--color-ink-soft)', pointille: true, valeurs: t.tendanciel.map((p) => p.tauxChomagePct) },
+            ]}
+          />
+          <Courbes
+            titre="Recettes publiques, % du PIB"
+            description={`Recettes des administrations publiques en pourcentage du PIB de ${DEBUT} à ${FIN}, avec le programme et en tendanciel.`}
+            annees={ANNEES}
+            unite="% du PIB"
+            note={<NoteRecettes t={t} />}
+            domaine={[50, 64]}
+            decimales={1}
+            series={[
+              { nom: 'Avec le programme', couleur: 'var(--color-brand)', valeurs: t.programme.map((p) => p.recettesPct) },
+              { nom: 'Tendanciel', couleur: 'var(--color-ink-soft)', pointille: true, valeurs: t.tendanciel.map((p) => p.recettesPct) },
+            ]}
+          />
+          <Courbes
+            titre="Dépenses publiques, % du PIB"
+            description={`Dépenses des administrations publiques en pourcentage du PIB de ${DEBUT} à ${FIN}, avec le programme et en tendanciel.`}
+            annees={ANNEES}
+            unite="% du PIB"
+            note={<NoteDepenses t={t} />}
+            domaine={[50, 64]}
+            decimales={1}
+            series={[
+              { nom: 'Avec le programme', couleur: 'var(--color-brand)', valeurs: t.programme.map((p) => p.depensesPct) },
+              { nom: 'Tendanciel', couleur: 'var(--color-ink-soft)', pointille: true, valeurs: t.tendanciel.map((p) => p.depensesPct) },
+            ]}
+          />
           <Courbes
             titre="Déficit public, % du PIB"
             description={`Solde public en pourcentage du PIB de ${DEBUT} à ${FIN}, avec le programme et en tendanciel.`}
@@ -350,7 +437,8 @@ export function SimulateurTab({ etat, modele }: { etat: Etat; modele: Modele }) 
             {fmtPct(params.croissanceLongTermePct)} par an (dernière projection prolongée ; réglable), inflation de {fmtPct(params.inflationPct)} (S13, S14),
             recettes publiques à {fmtPct(hv('tauxRecettesPubliques'))} du PIB (Insee, S11), déficit 2026 de {fmtPct(-hv('deficitTendanciel'))} du PIB (S1, S14),
             puis dépenses au rythme du PIB{params.ecartDepensesPct === 0 ? ' (déficit tendanciel constant ; écart réglable)' : `, avec un écart de ${fmtNombre(params.ecartDepensesPct, 1, true)} point par an (hypothèse du modèle)`},
-            dette fin 2026 de {fmtNombre(hv('dette2026'), 0)} Md€ (119,3 % du PIB, hypothèse pessimiste du PLF 2027, S14).
+            dette fin 2026 de {fmtNombre(hv('dette2026'), 0)} Md€ (119,3 % du PIB, hypothèse pessimiste du PLF 2027, S14),
+            taux de chômage BIT de {fmtPct(hv('tauxChomage2026'))} au T3 2026 (Insee, S51), maintenu constant en tendanciel sur une base de {fmtNombre(hv('populationActive') / 1e6, 2)} millions d’actifs (S52).
           </p>
           <p>
             Programme : les montants du moteur (euros 2027) sont nuls en 2026, égaux à l’An 1 en 2027, interpolés en 2028-2029, puis égaux à l’année pleine

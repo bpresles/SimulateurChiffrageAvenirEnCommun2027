@@ -14,7 +14,7 @@ export const STATUTS: Record<StatutFiabilite, InfoStatut> = {
   officiel: {
     label: 'Source officielle',
     description:
-      'Chiffre repris d’un document officiel : programme (S1 à S6), Banque de France (S7, S13, S18), BCE (S8, S9), Insee (S10 à S12) ou projet de loi de finances 2027 (S14) ; vérifié le 08/11/2026 (S1 à S9) et le 09/11/2026 (S10 à S14, S18). Les études S15 à S17 servent de repères pour l’effet durable des investissements, et le bilan espagnol S19 pour la part des prêts empruntée et le rythme des investissements, sans fixer leur valeur. Les comptes nationaux de l’Insee (S31), son tableau « made in France » (S37), les études et rapports S32 à S35 et la note de FIPECO (S36) documentent le rendement du capital (2 % par an par défaut) et le report de la demande vers des produits français (0,45 par défaut) : ces deux valeurs sont dérivées par cet outil à partir de ces sources, ce sont des hypothèses de modélisation. Les sources S20 à S30 (CRE, TotalEnergies, RTE, EDF, AFP, Enedis, Banque de France, ABC Bourse, Investing.com) documentent l’électricité à prix régulé et le rachat d’Engie ; les chiffres de marché d’Engie (S28, S29) sont des sources secondaires. Les demandeurs d’emploi (S38) et les projets de recrutement (S39) sont des données brutes officielles ; les sources S40 à S50 (France Travail, Insee, OCDE, Banco de España, Monras et al., Funcas, Sénat) documentent la contrainte de main-d’œuvre, l’immigration de travail et la régularisation, dont les paramètres sont des hypothèses de modélisation.',
+      'Chiffre repris d’un document officiel : programme (S1 à S6), Banque de France (S7, S13, S18), BCE (S8, S9), Insee (S10 à S12, S51, S52) ou projet de loi de finances 2027 (S14) ; vérifié le 08/11/2026 (S1 à S9) et le 09/11/2026 (S10 à S14, S18). Les études S15 à S17 servent de repères pour l’effet durable des investissements, et le bilan espagnol S19 pour la part des prêts empruntée et le rythme des investissements, sans fixer leur valeur. Les comptes nationaux de l’Insee (S31), son tableau « made in France » (S37), les études et rapports S32 à S35 et la note de FIPECO (S36) documentent le rendement du capital (2 % par an par défaut) et le report de la demande vers des produits français (0,45 par défaut) : ces deux valeurs sont dérivées par cet outil à partir de ces sources, ce sont des hypothèses de modélisation. Les sources S20 à S30 (CRE, TotalEnergies, RTE, EDF, AFP, Enedis, Banque de France, ABC Bourse, Investing.com) documentent l’électricité à prix régulé et le rachat d’Engie ; les chiffres de marché d’Engie (S28, S29) sont des sources secondaires. Les demandeurs d’emploi (S38) et les projets de recrutement (S39) sont des données brutes officielles ; les sources S40 à S50 (France Travail, Insee, OCDE, Banco de España, Monras et al., Funcas, Sénat) documentent la contrainte de main-d’œuvre, l’immigration de travail et la régularisation, dont les paramètres sont des hypothèses de modélisation.',
   },
   'estimation-externe': {
     label: 'Estimation externe citée',
@@ -32,7 +32,7 @@ export const STATUTS: Record<StatutFiabilite, InfoStatut> = {
   },
 }
 
-export type SourceId = 'S1' | 'S2' | 'S3' | 'S4' | 'S5' | 'S6' | 'S7' | 'S8' | 'S9' | 'S10' | 'S11' | 'S12' | 'S13' | 'S14' | 'S15' | 'S16' | 'S17' | 'S18' | 'S19' | 'S20' | 'S21' | 'S22' | 'S23' | 'S24' | 'S25' | 'S26' | 'S27' | 'S28' | 'S29' | 'S30' | 'S31' | 'S32' | 'S33' | 'S34' | 'S35' | 'S36' | 'S37' | 'S38' | 'S39' | 'S40' | 'S41' | 'S42' | 'S43' | 'S44' | 'S45' | 'S46' | 'S47' | 'S48' | 'S49' | 'S50'
+export type SourceId = 'S1' | 'S2' | 'S3' | 'S4' | 'S5' | 'S6' | 'S7' | 'S8' | 'S9' | 'S10' | 'S11' | 'S12' | 'S13' | 'S14' | 'S15' | 'S16' | 'S17' | 'S18' | 'S19' | 'S20' | 'S21' | 'S22' | 'S23' | 'S24' | 'S25' | 'S26' | 'S27' | 'S28' | 'S29' | 'S30' | 'S31' | 'S32' | 'S33' | 'S34' | 'S35' | 'S36' | 'S37' | 'S38' | 'S39' | 'S40' | 'S41' | 'S42' | 'S43' | 'S44' | 'S45' | 'S46' | 'S47' | 'S48' | 'S49' | 'S50' | 'S51' | 'S52'
 
 export interface Source {
   id: SourceId
@@ -413,6 +413,22 @@ export const SOURCES: Record<SourceId, Source> = {
     url: 'https://www.senat.fr/rap/a25-145-2/a25-145-2-syn.pdf',
     precision:
       'Population en situation irrégulière en France « estimée à 700 000 par le ministère de l’intérieur ».',
+  },
+  S51: {
+    id: 'S51',
+    titre: 'Insee, Informations rapides n° 270, « Au troisième trimestre 2026, le taux de chômage s’établit à 8,2 %, en hausse de 0,4 point sur un an »',
+    date: '10/11/2026',
+    url: 'https://www.insee.fr/fr/statistiques/9118603',
+    precision:
+      'Chômage au sens du Bureau international du travail (BIT), données CVS en moyenne trimestrielle, champ France (incluant Mayotte), personnes de 15 ans ou plus vivant en logement ordinaire. T3 2026 : 8,2 % de la population active et 2 630 milliers de chômeurs (−47 000 sur le trimestre ; 8,2 % au T1 2026 et 8,3 % au T2 2026).',
+  },
+  S52: {
+    id: 'S52',
+    titre: 'Insee Références, « Emploi, chômage, revenus du travail – édition juillet 2026 : Évolution de la population active »',
+    date: '02/07/2026',
+    url: 'https://www.insee.fr/fr/statistiques/8733063',
+    precision:
+      'Enquête Emploi 2025, champ France (personnes de 15 ans ou plus vivant en logement ordinaire). Population active au sens du BIT en moyenne 2025 : 31 834 milliers de personnes (15 524 milliers de femmes et 16 310 milliers d’hommes) ; taux d’activité des 15-64 ans de 75,1 %.',
   },
 }
 

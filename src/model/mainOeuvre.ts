@@ -49,6 +49,8 @@ export interface BilanMainOeuvre {
   emploisDirectsCrees: number
   /** Emplois directs pourvus par des chômeurs du métier. */
   emploisPourvusChomeurs: number
+  /** Emplois induits par le multiplicateur, réalisés au prorata de la part réalisée des emplois directs et supposés pourvus par des chômeurs. */
+  emploisInduitsPourvusChomeurs: number
   /** Travailleurs immigrés : φ × G. */
   travailleursImmigres: number
   /** Emplois directs non créés : (1 − φ) × G. */
@@ -60,7 +62,7 @@ export interface BilanMainOeuvre {
 }
 
 export const BILAN_NUL: BilanMainOeuvre = {
-  emploisDirectsCrees: 0, emploisPourvusChomeurs: 0, travailleursImmigres: 0, emploisNonCrees: 0, migrantsSupplementaires: 0, partNonRealisee: 0,
+  emploisDirectsCrees: 0, emploisPourvusChomeurs: 0, emploisInduitsPourvusChomeurs: 0, travailleursImmigres: 0, emploisNonCrees: 0, migrantsSupplementaires: 0, partNonRealisee: 0,
 }
 
 /**
@@ -72,25 +74,31 @@ export function bilanMainOeuvre(emploisAnneePleine: Readonly<Record<string, numb
   const k = p.partChomeursMobilisablesPct / 100
   const phi = Math.min(1, Math.max(0, p.partEmploisManquantsImmigrationPct / 100))
   const aPourvoir = new Map<string, number>()
-  let total = 0
+  let totalDirect = 0
+  let totalEmplois = 0
   for (const [filiere, emplois] of Object.entries(emploisAnneePleine)) {
+    const e = emplois * rythme
+    totalEmplois += e
     for (const [groupe, part] of Object.entries(REPARTITION_FILIERES[filiere] ?? {})) {
-      const j = direct * emplois * rythme * part
+      const j = direct * e * part
       aPourvoir.set(groupe, (aPourvoir.get(groupe) ?? 0) + j)
-      total += j
+      totalDirect += j
     }
   }
   let manque = 0
   for (const g of GROUPES_METIERS) manque += Math.max(0, (aPourvoir.get(g.id) ?? 0) - k * g.demandeursABC)
   const travailleurs = phi * manque
   const nonCrees = (1 - phi) * manque
+  const partNonRealisee = totalDirect > 0 ? nonCrees / totalDirect : 0
+  const realisee = 1 - partNonRealisee
   return {
-    emploisDirectsCrees: total,
-    emploisPourvusChomeurs: total - manque,
+    emploisDirectsCrees: totalDirect,
+    emploisPourvusChomeurs: totalDirect - manque,
+    emploisInduitsPourvusChomeurs: (1 - direct) * totalEmplois * realisee,
     travailleursImmigres: travailleurs,
     emploisNonCrees: nonCrees,
     migrantsSupplementaires: travailleurs / hv('actifsParMigrant'),
-    partNonRealisee: total > 0 ? nonCrees / total : 0,
+    partNonRealisee,
   }
 }
 

@@ -51,13 +51,23 @@ export interface PointTrajectoire {
   pib: number
   /** Croissance du PIB en volume par rapport à l'année précédente, %. */
   croissanceReellePct: number
-  /** Solde public en Md€ courants (négatif = déficit). */
+  /** Recettes publiques totales en Md€ courants. */
+  recettes: number
+  /** Recettes publiques totales en % du PIB. */
+  recettesPct: number
+  /** Dépenses publiques totales en Md€ courants. */
+  depenses: number
+  /** Dépenses publiques totales en % du PIB. */
+  depensesPct: number
+  /** Solde public en Md€ courants (négatif = déficit ; recettes − depenses === solde). */
   solde: number
   soldePct: number
   dette: number
   dettePct: number
   /** Dette hors stock BCE gelé, % du PIB (indicateur non Maastricht), à partir de 2027. */
   detteHorsBcePct: number | null
+  /** Taux de chômage au sens du BIT, % de la population active. */
+  tauxChomagePct: number
 }
 
 /** Décomposition de l'effet du programme sur le solde pour une année, Md€ courants. */
@@ -119,6 +129,8 @@ export interface EffetAnnuel {
   emploisDirectsCrees: number
   /** Emplois directs pourvus par des chômeurs du métier. */
   emploisPourvusChomeurs: number
+  /** Emplois induits par le multiplicateur, réalisés au prorata des emplois directs et supposés pourvus par des chômeurs. */
+  emploisInduitsPourvusChomeurs: number
   /** Emplois directs pourvus par des travailleurs immigrés (stock). */
   travailleursImmigres: number
   /** Emplois directs non créés, faute de chômeur ni de nouvel arrivant (stock). */
@@ -210,6 +222,8 @@ export interface ComposantesProgramme {
   pibRecessif: number
   coutsEvites: number
   leviers: number
+  /** Dont réaffectation CADES comptée dans le solde (ventilée côté recettes publiques). */
+  cades: number
   depenses: number
   /** Dont part de l'État dans l'investissement des filières ajoutée en année pleine (suit le rythme de l'investissement). */
   depensesInvestissement: number
@@ -224,7 +238,7 @@ export interface ComposantesProgramme {
 
 export const COMPOSANTES_NULLES: ComposantesProgramme = {
   prelevements: 0, pibFilieres: 0, investissement: 0, investissementSubstitution: 0, pibDepensesCourantes: 0, pibRecessif: 0,
-  coutsEvites: 0, leviers: 0, depenses: 0, depensesInvestissement: 0, frictions: 0, bonification: 0, soldeMoteur: 0, emploisParFiliere: {},
+  coutsEvites: 0, leviers: 0, cades: 0, depenses: 0, depensesInvestissement: 0, frictions: 0, bonification: 0, soldeMoteur: 0, emploisParFiliere: {},
 }
 
 /** Filières dont le capital peut remplacer des importations (garde-fou automatique du report de la demande). */
@@ -261,6 +275,7 @@ export function composantesProgramme(r: ResultatSimulation, multiplicateur: numb
     pibRecessif: r.effetRecessif / k,
     coutsEvites: r.coutsEvites * partEvites,
     leviers: r.leviers.total,
+    cades: r.leviers.cadesComptee,
     depenses: r.depenses.total,
     depensesInvestissement: r.depenses.ajoutEtat,
     frictions: r.frictions.total - r.frictions.bonification + bonification,
@@ -321,6 +336,8 @@ export function calculerTrajectoire(
   const tauxDepenses2026 = tauxRecettes - hv('deficitTendanciel') / 100
   const facteurEcart = 1 + m.ecartDepensesPct / 100
   const pibRef = pibTendanciel(ANNEE_EUROS, m)
+  const popActiveDepart = hv('populationActive')
+  const chomeursDepart = (hv('tauxChomage2026') / 100) * popActiveDepart
 
   const points: PointTrajectoire[] = []
   const effets: EffetAnnuel[] = []
@@ -374,6 +391,8 @@ export function calculerTrajectoire(
     const recettesInduites = tauxInduit * deltaPib
     const coutsEvites = montantInvest((c) => c.coutsEvites) * realisee
     const leviers = montant((c) => c.leviers)
+    const cades = montant((c) => c.cades)
+    const leviersHorsCades = leviers - cades
     const depenses = montant((c) => c.depenses - c.depensesInvestissement) + montantInvest((c) => c.depensesInvestissement)
     const frictions = montant((c) => c.frictions - c.bonification) + montantInvest((c) => c.bonification)
     // Nouveaux habitants : dépense variable par habitant (leurs recettes passent déjà par le taux sur le surcroît de PIB).
@@ -384,22 +403,37 @@ export function calculerTrajectoire(
 
     const recettesTendancielles = tauxRecettes * pib0
     const depensesTendancielles = tauxDepenses2026 * pib0 * Math.pow(facteurEcart, annee - 2026)
+    // Ventilation en recettes et dépenses publiques (recettesTotal − depensesTotal === solde) :
+    // - recettes : tendanciel + prélèvements + recettes induites + effet direct électricité + régularisation + CADES (si comptée) ;
+    // - dépenses : tendanciel + dépenses nouvelles + nouveaux habitants + frictions − coûts évités − économies d'intérêts des leviers hors CADES.
+    const recettesTotal = recettesTendancielles + prelevements + recettesInduites + elec.soldeDirect + recettesRegul + cades
+    const depensesTotal = depensesTendancielles + depenses + depensesHabitants + frictions - coutsEvites - leviersHorsCades
     const solde = recettesTendancielles - depensesTendancielles + effet
     // Rachat d'Engie : achat de titres, il accroît la dette de l'année sans passer par le solde.
     const rachatEngie = mesures.rachatEngie && annee === ANNEE_RACHAT_ENGIE ? COUT_RACHAT_ENGIE : 0
     // Dette 2026 : stock de départ ; ensuite dette_t = dette_{t-1} − solde_t (+ rachat d'Engie en 2028).
     const dette = annee === 2026 ? dettePrec : dettePrec - solde + rachatEngie
     const horsBce = annee >= 2027 ? ((dette - hv('stockBce') * (gelPct / 100)) / pib) * 100 : null
+    // Chômage (BIT) : départ au niveau 2026 (Insee, S51) sur la population active (S52). Les emplois des filières pourvus par des chômeurs
+    // (directs dans les métiers + induits par le multiplicateur) réduisent le chômage ; les travailleurs immigrés s'ajoutent à la population active.
+    const chomeurs = Math.max(0, chomeursDepart - bilan.emploisPourvusChomeurs - bilan.emploisInduitsPourvusChomeurs)
+    const popActive = popActiveDepart + bilan.travailleursImmigres
+    const tauxChomagePct = (chomeurs / popActive) * 100
 
     points.push({
       annee,
       pib,
       croissanceReellePct: (pib / pibPrec / (1 + inflation) - 1) * 100,
+      recettes: recettesTotal,
+      recettesPct: (recettesTotal / pib) * 100,
+      depenses: depensesTotal,
+      depensesPct: (depensesTotal / pib) * 100,
       solde,
       soldePct: (solde / pib) * 100,
       dette,
       dettePct: (dette / pib) * 100,
       detteHorsBcePct: horsBce,
+      tauxChomagePct,
     })
     effets.push({
       annee, deltaPib, deltaPibFilieres, deltaPibDepensesCourantes, deltaPibRecessif, deltaPibOffre, deltaPibSubstitution,
@@ -408,6 +442,7 @@ export function calculerTrajectoire(
       capital, capitalSubstitution, partImporteePct: partImportee * 100, plancherAtteint: partVisee < partImporteeMin, gainEcarte,
       prelevements, recettesInduites, coutsEvites, leviers, depenses, frictions,
       emploisDirectsCrees: bilan.emploisDirectsCrees, emploisPourvusChomeurs: bilan.emploisPourvusChomeurs,
+      emploisInduitsPourvusChomeurs: bilan.emploisInduitsPourvusChomeurs,
       travailleursImmigres: bilan.travailleursImmigres, emploisNonCrees: bilan.emploisNonCrees,
       migrantsSupplementaires: bilan.migrantsSupplementaires, soldeMigratoireSupplementaire: bilan.migrantsSupplementaires - migrantsPrec,
       depensesNouveauxHabitants: depensesHabitants, recettesRegularisation: recettesRegul, effet,

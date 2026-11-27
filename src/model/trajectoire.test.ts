@@ -684,3 +684,103 @@ describe('contrainte de main-d’œuvre, immigration de travail et régularisati
     }
   })
 })
+
+describe('recettes publiques et dépenses publiques (% du PIB)', () => {
+  it('tendanciel : recettes constantes à 52,2 % du PIB, dépenses à 57,6 % à écart nul, recettes − dépenses = solde', () => {
+    for (const ecart of [-0.5, 0, 0.5]) {
+      const pts = tendanciel(macro({ ecartDepensesPct: ecart })).points
+      for (const p of pts) {
+        expect(p.recettesPct).toBeCloseTo(hv('tauxRecettesPubliques'), 9)
+        expect(p.recettes - p.depenses).toBeCloseTo(p.solde, 9)
+        expect(p.recettesPct - p.depensesPct).toBeCloseTo(p.soldePct, 9)
+      }
+      if (ecart === 0) for (const p of pts) expect(p.depensesPct).toBeCloseTo(hv('tauxRecettesPubliques') - hv('deficitTendanciel'), 9)
+    }
+  })
+  it('programme : identité recettes − dépenses = solde sur tous les préréglages et variantes', () => {
+    const cas = [
+      ...SCENARIOS.map((s) => s.params),
+      { ...complet, cadesCompteDansSolde: false },
+      { ...complet, ecartPrixElectricite: 48 },
+      { ...complet, ecartDepensesPct: -0.5, tauxBonificationPct: 4, primaireBcePct: 0 },
+    ]
+    for (const p of cas) {
+      const t = trajectoiresPourParams(p)
+      expect(t.programme[0].recettes).toBeCloseTo(t.tendanciel[0].recettes, 9)
+      expect(t.programme[0].depenses).toBeCloseTo(t.tendanciel[0].depenses, 9)
+      for (const pt of t.programme) {
+        expect(pt.recettes - pt.depenses).toBeCloseTo(pt.solde, 9)
+        expect(pt.recettesPct).toBeCloseTo((pt.recettes / pt.pib) * 100, 9)
+        expect(pt.depensesPct).toBeCloseTo((pt.depenses / pt.pib) * 100, 9)
+        expect(pt.recettesPct - pt.depensesPct).toBeCloseTo(pt.soldePct, 9)
+      }
+    }
+  })
+  it('ventilation : CADES agit côté recettes, gel BCE et coûts évités côté dépenses, électricité directe côté recettes', () => {
+    const avecCades = trajectoiresPourParams({ ...complet, cadesCompteDansSolde: true })
+    const sansCades = trajectoiresPourParams({ ...complet, cadesCompteDansSolde: false })
+    expect(annee(avecCades.programme, 2030).recettes).toBeGreaterThan(annee(sansCades.programme, 2030).recettes)
+    expect(annee(avecCades.programme, 2030).depenses).toBeCloseTo(annee(sansCades.programme, 2030).depenses, 9)
+
+    const avecGel = trajectoiresPourParams({ ...complet, gelBcePct: 100 })
+    const sansGel = trajectoiresPourParams({ ...complet, gelBcePct: 0 })
+    expect(annee(avecGel.programme, 2030).recettes).toBeCloseTo(annee(sansGel.programme, 2030).recettes, 9)
+    expect(annee(avecGel.programme, 2030).depenses).toBeLessThan(annee(sansGel.programme, 2030).depenses)
+
+    const avecElec = trajectoiresPourParams({ ...complet, ecartPrixElectricite: 48 })
+    const sansElec = trajectoiresPourParams({ ...complet, ecartPrixElectricite: 0 })
+    // Effet direct négatif de l'électricité (-40 % T) côté recettes, partiellement compensé par θ × ΔPIB et prélèvements ; dépenses inchangées.
+    expect(annee(avecElec.programme, 2028).depenses).toBeCloseTo(annee(sansElec.programme, 2028).depenses, 9)
+    expect(annee(avecElec.programme, 2028).recettes).toBeLessThan(annee(sansElec.programme, 2028).recettes)
+  })
+})
+
+describe('évolution du taux de chômage (BIT, 2026-2035)', () => {
+  const base = trajectoiresPourParams(complet)
+  const pop0 = hv('populationActive')
+  const chom0 = (hv('tauxChomage2026') / 100) * pop0
+
+  it('tendanciel constant au taux 2026 (8,2 %, Insee S51) ; programme identique en 2026-2027 puis en baisse', () => {
+    for (const p of base.tendanciel) expect(p.tauxChomagePct).toBeCloseTo(8.2, 9)
+    expect(annee(base.programme, 2026).tauxChomagePct).toBeCloseTo(8.2, 9)
+    expect(annee(base.programme, 2027).tauxChomagePct).toBeCloseTo(8.2, 9)
+    for (let a = 2028; a <= 2035; a++) {
+      expect(annee(base.programme, a).tauxChomagePct).toBeLessThan(annee(base.programme, a - 1).tauxChomagePct)
+    }
+  })
+  it('formule exacte : (chômeurs − pourvus directs − induits) ÷ (population active + travailleurs immigrés)', () => {
+    for (const p of [complet, { ...complet, partEmploisManquantsImmigrationPct: 0 }, { ...complet, partChomeursMobilisablesPct: 50 }]) {
+      const t = trajectoiresPourParams(p)
+      for (const a of ANNEES) {
+        const pt = annee(t.programme, a)
+        const e = annee(t.effets, a)
+        const attendu = (Math.max(0, chom0 - e.emploisPourvusChomeurs - e.emploisInduitsPourvusChomeurs) / (pop0 + e.travailleursImmigres)) * 100
+        expect(pt.tauxChomagePct).toBeCloseTo(attendu, 9)
+      }
+    }
+  })
+  it('emplois induits : à φ = 100 %, directs + induits égalent les emplois réalisés des filières ; à φ = 0, réduits au prorata', () => {
+    const d = partDirecteEmplois(complet.multiplicateur)
+    const e35 = annee(base.effets, 2035)
+    const totalAttendu = Object.values(base.composantesAP.emploisParFiliere).reduce((s, v) => s + v, 0) * rythmeInvestissement(2035, 1, complet.dureeMonteeInvestissement)
+    expect(e35.emploisDirectsCrees).toBeCloseTo(totalAttendu * d, 6)
+    expect(e35.emploisInduitsPourvusChomeurs).toBeCloseTo(totalAttendu * (1 - d), 6)
+    const sansImmig = trajectoiresPourParams({ ...complet, partEmploisManquantsImmigrationPct: 0 })
+    const e35Zero = annee(sansImmig.effets, 2035)
+    expect(e35Zero.emploisInduitsPourvusChomeurs).toBeLessThan(e35.emploisInduitsPourvusChomeurs)
+    expect(annee(sansImmig.programme, 2035).tauxChomagePct).toBeGreaterThan(annee(base.programme, 2035).tauxChomagePct)
+  })
+  it('sensibilité : plus de chômeurs mobilisables baisse davantage le chômage ; moins de prêts empruntés le baisse moins', () => {
+    const k50 = trajectoiresPourParams({ ...complet, partChomeursMobilisablesPct: 50 })
+    const k10 = trajectoiresPourParams({ ...complet, partChomeursMobilisablesPct: 10 })
+    const prets27 = trajectoiresPourParams({ ...complet, partPretsUtilisesPct: 27 })
+    expect(annee(k50.programme, 2035).tauxChomagePct).toBeLessThan(annee(base.programme, 2035).tauxChomagePct)
+    expect(annee(k10.programme, 2035).tauxChomagePct).toBeGreaterThan(annee(base.programme, 2035).tauxChomagePct)
+    expect(annee(prets27.programme, 2035).tauxChomagePct).toBeGreaterThan(annee(base.programme, 2035).tauxChomagePct)
+  })
+  it('garde-fou : le taux de chômage ne devient jamais négatif', () => {
+    const enorme: ComposantesProgramme = { ...COMPOSANTES_NULLES, emploisParFiliere: { btp: 20_000_000 } }
+    const res = calculerTrajectoire(COMPOSANTES_NULLES, enorme, 0, macro({ dureeMonteeInvestissement: 1 }), MESURES_NULLES, mainOeuvreDepuisParams(complet))
+    for (const p of res.points) expect(p.tauxChomagePct).toBeGreaterThanOrEqual(0)
+  })
+})
