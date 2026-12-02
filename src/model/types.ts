@@ -20,12 +20,18 @@ export interface SimulationParams {
   retoursCourantsBase: number
   gelBcePct: number
   cadesPct: number
+  /** Palier D : achat primaire BCE à 0 % (5,5 Md€, art. 123 TFUE ; 0 % en Médian, 100 % en Rupture et 100 %). */
   primaireBcePct: number
+  /** Palier B : soutien BCE marché secondaire / TPI (1,0 Md€ ; 15 % en Médian, 100 % en Rupture et 100 %). */
+  bceSecondairePct: number
+  /** Palier B : fléchage incitatif épargne / assurance-vie vers les OAT (3,5 Md€, compatible art. 63 TFUE ; 20 % en Médian, 100 % en Rupture et 100 %). */
+  flechageEpargnePct: number
+  /** Palier D : planchers obligatoires de bons du Trésor (5,0 Md€, art. 63 TFUE ; 0 % en Médian, 100 % en Rupture et 100 %). */
   circuitTresorPct: number
   cadesCompteDansSolde: boolean
-  /** −1..3 : croissance réelle tendancielle du PIB sans le programme à partir de 2029 (%/an), trajectoires seulement ; 2026-2028 suivent les prévisions. */
+  /** −1..3 : croissance réelle tendancielle du PIB sans le programme à moyen terme (2030-2035, %/an), trajectoires seulement ; 2026-2029 suivent le socle. */
   croissanceLongTermePct: number
-  /** 0..4 : inflation, hausse du déflateur du PIB (%/an), trajectoires seulement. */
+  /** 0..4 : inflation, hausse du déflateur du PIB dès 2029 (%/an), trajectoires seulement. */
   inflationPct: number
   /** −2..2 : écart entre la croissance des dépenses publiques et celle du PIB sans le programme (point/an), trajectoires seulement. */
   ecartDepensesPct: number
@@ -49,6 +55,10 @@ export interface SimulationParams {
   anneesEcartElectricite: number
   /** Rachat en 2028 des actions d'Engie non détenues par l'État : accroît la dette, pas le déficit, trajectoires seulement. */
   rachatEngie: boolean
+  /** 0..2 : multiplicateur de sensibilité de la prime de risque OAT (Borgy et al. 2011 / Laubach 2009), 1,0 par défaut. */
+  sensibiliteSpread: number
+  /** Active les contraintes de main-d'œuvre par métiers, les dépenses des nouveaux habitants et la régularisation ; décocher = offre de travail élastique. */
+  modulesMainOeuvreActifs: boolean
   /** 10..50 : part des demandeurs d'emploi ABC de chaque groupe de métiers mobilisables pour les emplois créés (%), trajectoires seulement. */
   partChomeursMobilisablesPct: number
   /** 0..100 : part des emplois manquants pourvus par une nouvelle immigration de travail (%) ; le reste n'est pas créé, trajectoires seulement. */
@@ -69,6 +79,8 @@ export interface ModelOptions {
     cades: boolean
     coutsEvites: boolean
     effetRecessif: boolean
+    spreadDynamique: boolean
+    fuiteFbcf: boolean
   }
 }
 
@@ -100,6 +112,12 @@ export interface ResultatSimulation {
   horizon: Horizon
   roiScale: number
   agregat: Agregat
+  /** Investissement annuel réalisé des filières (compte tenu de partPretsUtilisesPct). */
+  investRealise: number
+  /** Prêts du pôle public bancaire effectivement empruntés (Md€/an). */
+  banqueRealisee: number
+  /** Emplois réalisés au prorata de l'investissement réalisé. */
+  emploisRealises: number
   depenses: { base: number; ajoutEtat: number; sociales: number; total: number }
   recettesAn1: number
   recettesAP: number
@@ -118,15 +136,23 @@ export interface ResultatSimulation {
     gelBce: number
     cadesBrute: number
     cadesComptee: number
+    /** Total BCE hors gel : achat primaire Palier D (5,5) + soutien secondaire Palier B (1,0). */
     primaire: number
+    primairePalierD: number
+    secondairePalierB: number
+    /** Total circuit du Trésor : fléchage épargne Palier B (3,5) + planchers obligatoires Palier D (5,0). */
     tresor: number
+    flechagePalierB: number
+    planchersPalierD: number
     total: number
   }
   frictions: { bonification: number; bonificationSansLevier: number; spread: number; importations: number; total: number }
+  /** Spread OAT souverain implicite en année pleine (points de %, ex. 0,33 = +33 pdb). */
+  spreadOatPts: number
   leviersNets: number
   /** Retours attribués aux filières comptés dans le solde (direct, indirect, évités budgétaires). */
   retoursFilieres: number
-  /** retoursFilieres / (investissements × montée en charge), en %. */
+  /** retoursFilieres / (investRealise × montée en charge), en %. */
   autofinancementPct: number
   solde: number
 }

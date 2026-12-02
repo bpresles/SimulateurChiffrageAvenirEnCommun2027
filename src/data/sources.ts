@@ -14,7 +14,7 @@ export const STATUTS: Record<StatutFiabilite, InfoStatut> = {
   officiel: {
     label: 'Source officielle',
     description:
-      'Chiffre repris d’un document officiel : programme (S1 à S6), Banque de France (S7, S13, S18), BCE (S8, S9), Insee (S10 à S12, S51, S52) ou projet de loi de finances 2027 (S14) ; vérifié le 08/11/2026 (S1 à S9) et le 09/11/2026 (S10 à S14, S18). Les études S15 à S17 servent de repères pour l’effet durable des investissements, et le bilan espagnol S19 pour la part des prêts empruntée et le rythme des investissements, sans fixer leur valeur. Les comptes nationaux de l’Insee (S31), son tableau « made in France » (S37), les études et rapports S32 à S35 et la note de FIPECO (S36) documentent le rendement du capital (2 % par an par défaut) et le report de la demande vers des produits français (0,45 par défaut) : ces deux valeurs sont dérivées par cet outil à partir de ces sources, ce sont des hypothèses de modélisation. Les sources S20 à S30 (CRE, TotalEnergies, RTE, EDF, AFP, Enedis, Banque de France, ABC Bourse, Investing.com) documentent l’électricité à prix régulé et le rachat d’Engie ; les chiffres de marché d’Engie (S28, S29) sont des sources secondaires. Les demandeurs d’emploi (S38) et les projets de recrutement (S39) sont des données brutes officielles ; les sources S40 à S50 (France Travail, Insee, OCDE, Banco de España, Monras et al., Funcas, Sénat) documentent la contrainte de main-d’œuvre, l’immigration de travail et la régularisation, dont les paramètres sont des hypothèses de modélisation.',
+      'Chiffre repris d’un document officiel : programme (S1 à S6), Banque de France (S7, S13, S18), BCE (S8, S9), Insee (S10 à S12, S51 à S53), projet de loi de finances 2027 (S14), Commission européenne (S54) ou Agence France Trésor (S55) ; socle macroéconomique mis à jour le 27/11/2026 (S53, S54, S55). Les études S15 à S17 servent de repères pour l’effet durable des investissements, le bilan espagnol S19 pour la part des prêts empruntée et le rythme des investissements, et Laubach (S56) ainsi que Borgy et al. (S57) pour la sensibilité des spreads souverains OAT. Les comptes nationaux de l’Insee (S31), son tableau « made in France » (S37 : 32,3 % d’importations sur la FBCF), les études et rapports S32 à S35 et la note de FIPECO (S36) documentent le rendement du capital (2 % par an), le contenu en importations de l’investissement et le report de la demande (0,45) : ces paramètres sont des hypothèses de modélisation dérivées de ces sources. Les sources S20 à S30 documentent l’électricité à prix régulé et le rachat d’Engie ; les chiffres de marché d’Engie (S28, S29) sont des sources secondaires. Les demandeurs d’emploi (S38) et les projets de recrutement (S39) sont des données brutes officielles ; S40 à S50 documentent la main-d’œuvre, l’immigration de travail et la régularisation.',
   },
   'estimation-externe': {
     label: 'Estimation externe citée',
@@ -32,7 +32,7 @@ export const STATUTS: Record<StatutFiabilite, InfoStatut> = {
   },
 }
 
-export type SourceId = 'S1' | 'S2' | 'S3' | 'S4' | 'S5' | 'S6' | 'S7' | 'S8' | 'S9' | 'S10' | 'S11' | 'S12' | 'S13' | 'S14' | 'S15' | 'S16' | 'S17' | 'S18' | 'S19' | 'S20' | 'S21' | 'S22' | 'S23' | 'S24' | 'S25' | 'S26' | 'S27' | 'S28' | 'S29' | 'S30' | 'S31' | 'S32' | 'S33' | 'S34' | 'S35' | 'S36' | 'S37' | 'S38' | 'S39' | 'S40' | 'S41' | 'S42' | 'S43' | 'S44' | 'S45' | 'S46' | 'S47' | 'S48' | 'S49' | 'S50' | 'S51' | 'S52'
+export type SourceId = 'S1' | 'S2' | 'S3' | 'S4' | 'S5' | 'S6' | 'S7' | 'S8' | 'S9' | 'S10' | 'S11' | 'S12' | 'S13' | 'S14' | 'S15' | 'S16' | 'S17' | 'S18' | 'S19' | 'S20' | 'S21' | 'S22' | 'S23' | 'S24' | 'S25' | 'S26' | 'S27' | 'S28' | 'S29' | 'S30' | 'S31' | 'S32' | 'S33' | 'S34' | 'S35' | 'S36' | 'S37' | 'S38' | 'S39' | 'S40' | 'S41' | 'S42' | 'S43' | 'S44' | 'S45' | 'S46' | 'S47' | 'S48' | 'S49' | 'S50' | 'S51' | 'S52' | 'S53' | 'S54' | 'S55' | 'S56' | 'S57'
 
 export interface Source {
   id: SourceId
@@ -47,6 +47,8 @@ export interface Source {
 
 /** Date de vérification des chiffres sur le site du programme. */
 export const DATE_VERIFICATION = '08/11/2026'
+/** Date de référence du socle macroéconomique tendanciel (comptes nationaux détaillés T3 2026). */
+export const DATE_SOCLE_MACRO = '27/11/2026'
 
 export const SOURCES: Record<SourceId, Source> = {
   S1: {
@@ -308,7 +310,7 @@ export const SOURCES: Record<SourceId, Source> = {
     date: '2015',
     url: 'https://www.insee.fr/fr/statistiques/fichier/4167487/mif_T13.xls',
     precision:
-      'Contenu en importations de l’investissement (formation brute de capital fixe, stocks et objets de valeur) : 32,3 % en 2015, contre 24,6 % pour l’ensemble de la demande finale. Repère : la part importée de départ de 22 % (S18) est peut-être basse pour une demande surtout faite d’investissement ; sans effet sur le modèle.',
+      'Contenu en importations de l’investissement (formation brute de capital fixe, stocks et objets de valeur) : 32,3 % en 2015, contre 24,6 % pour l’ensemble de la demande finale. Utilisé dans le moteur et la trajectoire pour tenir compte de la fuite commerciale spécifique à la FBCF (32,3 % contre 22,0 % sur la demande finale totale, S18).',
   },
   S38: {
     id: 'S38',
@@ -429,6 +431,46 @@ export const SOURCES: Record<SourceId, Source> = {
     url: 'https://www.insee.fr/fr/statistiques/8733063',
     precision:
       'Enquête Emploi 2025, champ France (personnes de 15 ans ou plus vivant en logement ordinaire). Population active au sens du BIT en moyenne 2025 : 31 834 milliers de personnes (15 524 milliers de femmes et 16 310 milliers d’hommes) ; taux d’activité des 15-64 ans de 75,1 %.',
+  },
+  S53: {
+    id: 'S53',
+    titre: 'Insee, Informations rapides n° 292, « Comptes nationaux trimestriels – résultats détaillés du troisième trimestre 2026 »',
+    date: '27/11/2026',
+    url: 'https://www.insee.fr/fr/statistiques/series/102680296',
+    precision:
+      'Révision à la baisse du PIB en volume au T3 2026 à −0,2 % (contre −0,1 % en première estimation), actant une récession technique en France ; acquis de croissance 2026 ramené à +0,1 %. Contexte de bas de cycle fin 2026 : taux d’épargne des ménages élevé (17,9 % en moyenne 2026, 17,4 % au T3) et taux d’utilisation des capacités à 81,5 %.',
+  },
+  S54: {
+    id: 'S54',
+    titre: 'Commission européenne (DG ECFIN), « Autumn 2026 Economic Forecast — France »',
+    date: '17/11/2026',
+    url: 'https://economy-finance.ec.europa.eu/economic-surveillance-eu-economy/economic-forecast-france_en',
+    precision:
+      'Prévisions économiques d’automne 2026 pour la France : croissance +0,6 % en 2027 et +1,4 % en 2028 (0,4 % en 2026 avant la révision Insee du 27/11 à +0,1 %), déficit public à politique inchangée de 5,5 % en 2026, 5,4 % en 2027 puis 5,7 % dès 2028, charge d’intérêts à 2,6 % du PIB en 2026, 3,0 % en 2027 et 3,3 % en 2028, et dette publique de 119,2 % fin 2026 (122,1 % en 2027, 123,2 % en 2028, puis 133,3 % en 2032 et 140,3 % en 2035 à structure prolongée).',
+  },
+  S55: {
+    id: 'S55',
+    titre: 'Agence France Trésor (AFT), « Principaux chiffres de la dette négociable de l’État »',
+    date: 'novembre 2026',
+    url: 'https://www.aft.gouv.fr/fr/principaux-chiffres',
+    precision:
+      'Durée de vie moyenne de la dette négociable de l’État autour de 8,5 ans (8 ans et 154 jours fin novembre 2026), utilisée pour modéliser le refinancement progressif (1 / 8,5 du stock renouvelé chaque année + déficit annuel + opérations hors déficit).',
+  },
+  S56: {
+    id: 'S56',
+    titre: 'T. Laubach, « New Evidence on the Interest Rate Effects of Budget Deficits and Debt », Journal of the European Economic Association, 7(4), p. 858-885',
+    date: '2009',
+    url: 'https://doi.org/10.1162/JEEA.2009.7.4.858',
+    precision:
+      'Calibration empirique de la sensibilité des taux souverains longs aux fondamentaux budgétaires : +2,5 pdb/pt de dette sous 130 % du PIB (+4,0 pdb/pt au-delà de 130 %, Borgy et al. S57) et +18 pdb/pt de déficit public (fourchette empirique 15 à 30 pdb).',
+  },
+  S57: {
+    id: 'S57',
+    titre: 'V. Borgy, T. Laubach, J.-S. Mésonnier et J.-P. Renne, « Fiscal Sustainability, Default Risk and Euro Area Sovereign Bond Spreads », Banque de France, document de travail n° 350',
+    date: 'octobre 2011',
+    url: 'https://doi.org/10.2139/ssrn.1943516',
+    precision:
+      'Modélisation jointe des courbes de taux souverains, de la soutenabilité budgétaire et du risque de défaut / institutionnel en zone euro. Sert de repère à la prime de risque OAT continue et à la prime de friction institutionnelle en cas de remise en cause unilatérale des traités européens.',
   },
 }
 

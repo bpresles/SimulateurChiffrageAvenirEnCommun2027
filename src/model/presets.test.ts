@@ -1,109 +1,118 @@
 import { describe, expect, it } from 'bun:test'
-import { SCENARIOS } from '../data/scenarios'
-import { CLES_AVEC_VARIANTE, PARAMS_HORS_PRESET, memeParamsStrict, paramsHorsPreset, paramsPreset, parametresDeReinitialisation, reconnaitrePreset } from './presets'
+import { PARAMS_PAR_DEFAUT, SCENARIOS } from '../data/scenarios'
+import {
+  CLES_SCENARIOS,
+  estCleScenario,
+  memeParamsStrict,
+  parametresDeReinitialisation,
+  paramsPreset,
+  reconnaitrePreset,
+} from './presets'
 import { simuler } from './simulate'
 
-describe('variantes sans leviers monétaires', () => {
-  for (const cle of CLES_AVEC_VARIANTE) {
-    it(`${cle} : gel, primaire et trésor à 0, CADES et autres paramètres identiques`, () => {
-      const base = SCENARIOS.find((s) => s.cle === cle)!.params
-      const v = paramsPreset(cle, true)
-      expect([v.gelBcePct, v.primaireBcePct, v.circuitTresorPct]).toEqual([0, 0, 0])
-      expect(v.cadesPct).toBe(base.cadesPct)
-      for (const k of Object.keys(base) as (keyof typeof base)[]) {
-        if (!['gelBcePct', 'primaireBcePct', 'circuitTresorPct'].includes(k)) expect(v[k]).toBe(base[k])
+describe('les 3 préréglages macroéconomiques de référence', () => {
+  it('exactement 3 préréglages (median, rupture, complet), avec Scénario médian par défaut', () => {
+    expect(SCENARIOS.map((s) => s.cle)).toEqual(['median', 'rupture', 'complet'])
+    expect(CLES_SCENARIOS).toEqual(['median', 'rupture', 'complet'])
+    expect(PARAMS_PAR_DEFAUT).toEqual(paramsPreset('median', false))
+    expect(estCleScenario('median')).toBe(true)
+    expect(estCleScenario('rupture')).toBe(true)
+    expect(estCleScenario('complet')).toBe(true)
+    expect(estCleScenario('haut')).toBe(false)
+    expect(estCleScenario(null)).toBe(false)
+  })
+
+  it('légendes UI neutres Maastricht et neutralité CADES (0 %) sur les 3 préréglages', () => {
+    const leg = Object.fromEntries(SCENARIOS.map((s) => [s.cle, s.legende]))
+    expect(leg.median).toBe('À traités européens constants, réalisme économique et comptabilité consolidée (Maastricht)')
+    expect(leg.rupture).toBe('Leviers européens et monétaires débloqués, réalisme économique maintenu')
+    expect(leg.complet).toBe('Exécution intégrale des mesures annoncées, en comptabilité consolidée (Maastricht)')
+    for (const s of SCENARIOS) {
+      expect(s.legende).not.toMatch(/cades/i)
+      expect(s.params.cadesCompteDansSolde).toBe(false)
+      expect(s.params.dureeMonteeInvestissement).toBe(10)
+      expect(s.params.rendementCapitalPct).toBe(2)
+      expect(s.params.ecartPrixElectricite).toBe(0)
+      expect(s.params.rachatEngie).toBe(true)
+      expect(s.params.croissanceLongTermePct).toBe(1.05)
+      expect(s.params.inflationPct).toBe(1.5)
+    }
+  })
+
+  it('Scénario médian : Palier D = 0 % strict, Palier B = 15 % / 20 %, recouvrement pondéré 80,5 % / 86 %, x = 60 %', () => {
+    const m = paramsPreset('median', false)
+    expect([m.gelBcePct, m.primaireBcePct, m.circuitTresorPct]).toEqual([0, 0, 0])
+    expect([m.bceSecondairePct, m.flechageEpargnePct]).toEqual([15, 20])
+    expect(m.recouvrementPct).toBe(80.5)
+    expect(m.recettesAnneePleinePct).toBe(86)
+    expect(m.partPretsUtilisesPct).toBe(60)
+    expect(m.multiplicateur).toBe(1.3)
+    expect(m.multiplicateurPrelevements).toBe(0.22)
+    expect(m.retoursCourantsBase).toBe(21)
+  })
+
+  it('Rupture / Révision des traités : strictement identique au Médian hors leviers européens et monétaires (Paliers B & D)', () => {
+    const m = paramsPreset('median', false)
+    const r = paramsPreset('rupture', false)
+    expect([r.gelBcePct, r.primaireBcePct, r.bceSecondairePct, r.flechageEpargnePct, r.circuitTresorPct]).toEqual([100, 100, 100, 100, 100])
+    const clesLeviers = ['gelBcePct', 'primaireBcePct', 'bceSecondairePct', 'flechageEpargnePct', 'circuitTresorPct']
+    for (const k of Object.keys(m) as (keyof typeof m)[]) {
+      if (!clesLeviers.includes(k)) {
+        expect(r[k]).toBe(m[k])
       }
-      expect(simuler(v).solde).toBeLessThanOrEqual(simuler(base).solde)
-    })
-    it(`${cle} : reconnu avec et sans leviers`, () => {
-      expect(reconnaitrePreset(paramsPreset(cle, false))).toEqual({ cle, sansLeviers: false })
-      expect(reconnaitrePreset(paramsPreset(cle, true))).toEqual({ cle, sansLeviers: true })
-    })
-  }
-  it('stress n’a pas de variante, reste inchangé (CADES à 0) et est reconnu tel quel', () => {
-    expect(paramsPreset('stress', true)).toEqual(paramsPreset('stress', false))
-    expect(paramsPreset('stress', false).cadesPct).toBe(0)
-    expect(reconnaitrePreset(paramsPreset('stress', true))).toEqual({ cle: 'stress', sansLeviers: false })
+    }
+    expect(simuler(r).solde).toBeGreaterThan(simuler(m).solde)
   })
-  it('« bas » (P30) : CADES à 100 % dans les deux variantes, seul le gel BCE est actif avec (100), tout à 0 sans', () => {
-    const avec = paramsPreset('bas', false)
-    const sans = paramsPreset('bas', true)
-    expect([avec.percentile, avec.multiplicateur, avec.recettesAnneePleinePct, avec.recouvrementPct]).toEqual([30, 1.05, 35, 72])
-    expect(avec.cadesPct).toBe(100)
-    expect(sans.cadesPct).toBe(100)
-    expect([avec.gelBcePct, avec.primaireBcePct, avec.circuitTresorPct]).toEqual([100, 0, 0])
-    expect([sans.gelBcePct, sans.primaireBcePct, sans.circuitTresorPct]).toEqual([0, 0, 0])
-    expect(simuler(sans).solde).toBeLessThan(simuler(avec).solde)
-    // les deux variantes ne diffèrent que par le gel BCE
-    expect({ ...sans, gelBcePct: 100 }).toEqual(avec)
+
+  it('Programme à 100 % : recouvrement 100 %, AP 100 %, prêts x = 100 %, Paliers B & D 100 %, CADES consolidée 0 %', () => {
+    const c = paramsPreset('complet', false)
+    expect(c.recouvrementPct).toBe(100)
+    expect(c.recettesAnneePleinePct).toBe(100)
+    expect(c.partPretsUtilisesPct).toBe(100)
+    expect([c.gelBcePct, c.primaireBcePct, c.bceSecondairePct, c.flechageEpargnePct, c.circuitTresorPct]).toEqual([100, 100, 100, 100, 100])
+    expect(c.cadesCompteDansSolde).toBe(false)
+    expect(simuler(c).solde).toBeGreaterThan(simuler(paramsPreset('rupture', false)).solde)
   })
-  it('« bas » sans leviers n’est confondu avec aucun autre préréglage', () => {
-    expect(reconnaitrePreset(paramsPreset('bas', true))).toEqual({ cle: 'bas', sansLeviers: true })
-    expect(reconnaitrePreset(paramsPreset('bas', false))).toEqual({ cle: 'bas', sansLeviers: false })
-    for (const cle of CLES_AVEC_VARIANTE.filter((c) => c !== 'bas'))
-      for (const sans of [true, false]) expect(reconnaitrePreset(paramsPreset(cle, sans))!.cle).toBe(cle)
-  })
-  it('un jeu modifié n’est pas reconnu, les hypothèses macroéconomiques sont ignorées', () => {
-    const p = paramsPreset('complet', false)
-    expect(reconnaitrePreset({ ...p, percentile: 55 })).toBeNull()
-    const macro = { croissanceLongTermePct: 1.5, inflationPct: 3, ecartDepensesPct: -1, tauxRecettesActivitePct: 45, rendementCapitalPct: 10, substitutionImports: 1, tauxBonificationPct: 2, partPretsUtilisesPct: 27, dureeMonteeInvestissement: 15, ecartPrixElectricite: 30, margeElectricite: 5, anneesEcartElectricite: 4, rachatEngie: false, partChomeursMobilisablesPct: 40, partEmploisManquantsImmigrationPct: 60, effectifRegularisation: 200000 }
-    expect(reconnaitrePreset({ ...p, ...macro })).toEqual({ cle: 'complet', sansLeviers: false })
-  })
-  it('changer de préréglage conserve les hypothèses macroéconomiques et la bonification', () => {
-    const courant = { ...paramsPreset('complet', false), croissanceLongTermePct: -0.5, inflationPct: 2.2, ecartDepensesPct: 1, tauxRecettesActivitePct: 40, rendementCapitalPct: 8, substitutionImports: 0.7, tauxBonificationPct: 3, partPretsUtilisesPct: 50, dureeMonteeInvestissement: 20, ecartPrixElectricite: 48, margeElectricite: 10, anneesEcartElectricite: 3, rachatEngie: false, partChomeursMobilisablesPct: 35, partEmploisManquantsImmigrationPct: 50, effectifRegularisation: 300000 }
-    const suivant = { ...paramsPreset('bas', true), ...paramsHorsPreset(courant) }
-    for (const k of PARAMS_HORS_PRESET) expect(suivant[k]).toBe(courant[k])
-    expect(suivant.percentile).toBe(30)
-    expect(reconnaitrePreset(suivant)).toEqual({ cle: 'bas', sansLeviers: true })
+
+  it('reconnaissance exacte en marché du travail contraint ou offre élastique, et bascule en Personnalisé dès qu’un curseur bouge', () => {
+    for (const cle of CLES_SCENARIOS) {
+      expect(reconnaitrePreset(paramsPreset(cle, false))).toEqual({ cle, offreElastique: false })
+      expect(reconnaitrePreset(paramsPreset(cle, true))).toEqual({ cle, offreElastique: true })
+    }
+    const m = paramsPreset('median', false)
+    expect(reconnaitrePreset({ ...m, percentile: 55 })).toBeNull()
+    expect(reconnaitrePreset({ ...m, croissanceLongTermePct: 1.3 })).toBeNull()
+    expect(reconnaitrePreset({ ...m, sensibiliteSpread: 1.5 })).toBeNull()
+    expect(reconnaitrePreset({ ...m, cadesCompteDansSolde: true })).toBeNull()
+    expect(reconnaitrePreset({ ...m, rachatEngie: false })).toBeNull()
+    expect(reconnaitrePreset({ ...m, partPretsUtilisesPct: 80 })).toBeNull()
+    expect(reconnaitrePreset({ ...m, effectifRegularisation: 200000 })).toBeNull()
   })
 })
 
 describe('réinitialisation des réglages', () => {
-  it('restaure le préréglage et la variante, avec les hypothèses avancées par défaut', () => {
-    for (const cle of CLES_AVEC_VARIANTE)
-      for (const sans of [false, true]) {
-        const r = parametresDeReinitialisation(cle, sans)
+  it('restaure le préréglage choisi dans son régime de marché du travail, avec les hypothèses avancées par défaut', () => {
+    for (const cle of CLES_SCENARIOS) {
+      for (const elastique of [false, true]) {
+        const r = parametresDeReinitialisation(cle, elastique)
         expect(r.cle).toBe(cle)
-        expect(r.sansLeviers).toBe(sans)
-        expect(memeParamsStrict(r.params, paramsPreset(cle, sans))).toBe(true)
-        expect(r.params.retoursCourantsBase).toBe(14)
-        expect(r.params.croissanceLongTermePct).toBe(1.2)
+        expect(r.offreElastique).toBe(elastique)
+        expect(memeParamsStrict(r.params, paramsPreset(cle, elastique))).toBe(true)
+        expect(r.params.cadesCompteDansSolde).toBe(false)
+        expect(r.params.croissanceLongTermePct).toBe(1.05)
         expect(r.params.inflationPct).toBe(1.5)
-        expect(r.params.ecartDepensesPct).toBe(0)
-        expect(r.params.tauxRecettesActivitePct).toBeCloseTo(35, 12)
-        expect(r.params.rendementCapitalPct).toBe(2)
-        expect(r.params.substitutionImports).toBe(0.45)
-        expect(r.params.tauxBonificationPct).toBe(0)
-        expect(r.params.partPretsUtilisesPct).toBe(100)
-        expect(r.params.dureeMonteeInvestissement).toBe(10)
-        expect(r.params.ecartPrixElectricite).toBe(0)
-        expect(r.params.margeElectricite).toBeCloseTo(16.5, 12)
-        expect(r.params.anneesEcartElectricite).toBe(2)
-        expect(r.params.rachatEngie).toBe(true)
-        expect(r.params.partChomeursMobilisablesPct).toBe(25)
-        expect(r.params.partEmploisManquantsImmigrationPct).toBe(100)
-        expect(r.params.effectifRegularisation).toBe(410000)
-        expect(r.params.cadesCompteDansSolde).toBe(true)
+        expect(r.params.sensibiliteSpread).toBe(1)
         expect(r.rho).toBe(0.5)
-        expect(reconnaitrePreset(r.params)).toEqual({ cle, sansLeviers: sans })
+        expect(reconnaitrePreset(r.params)).toEqual({ cle, offreElastique: elastique })
       }
+    }
   })
-  it('l’horizon est toujours l’année pleine', () => {
-    for (const s of SCENARIOS) expect(parametresDeReinitialisation(s.cle, false).params.horizon).toBe('anneePleine')
-  })
-  it('replie sur « complet » (avec leviers) sans préréglage connu', () => {
+
+  it('replie sur « median » sans préréglage connu et détecte tout écart strict', () => {
     const r = parametresDeReinitialisation(null, false)
-    expect(r.cle).toBe('complet')
-    expect(memeParamsStrict(r.params, paramsPreset('complet', false))).toBe(true)
-    expect(parametresDeReinitialisation(undefined, false).cle).toBe('complet')
-  })
-  it('un préréglage sans variante ignore l’interrupteur', () => {
-    const r = parametresDeReinitialisation('stress', true)
-    expect(r.sansLeviers).toBe(false)
-    expect(memeParamsStrict(r.params, paramsPreset('stress', false))).toBe(true)
-  })
-  it('détecte un écart avec la référence (croissance modifiée)', () => {
-    const ref = parametresDeReinitialisation('complet', false)
-    expect(memeParamsStrict({ ...ref.params, croissanceLongTermePct: 1 }, ref.params)).toBe(false)
+    expect(r.cle).toBe('median')
+    expect(memeParamsStrict(r.params, paramsPreset('median', false))).toBe(true)
+    expect(parametresDeReinitialisation(undefined, false).cle).toBe('median')
+    expect(memeParamsStrict({ ...r.params, croissanceLongTermePct: 1.4 }, r.params)).toBe(false)
   })
 })

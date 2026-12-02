@@ -21,7 +21,7 @@ function NoteDeficit({ t }: { t: Trajectoires }) {
   const unite = Math.abs(pointsPib) < 2 ? 'point' : 'points'
   const debut = (
     <>
-      Le solde du programme est mesuré par rapport à la trajectoire sans réforme : un solde positif réduit le déficit sans le supprimer. En 2030, le déficit tendanciel est de {fmtPct(deficitTendanciel)} du PIB ; dans le scénario actif, le programme{' '}
+      Le solde du programme est mesuré par rapport à la trajectoire sans réforme, charge d’intérêts et spreads OAT inclus. En 2030, le déficit tendanciel est de {fmtPct(deficitTendanciel)} du PIB ; dans le scénario actif, le programme{' '}
     </>
   )
   if (suffisant)
@@ -38,15 +38,15 @@ function NoteReport({ t }: { t: Trajectoires }) {
   const fin = t.effets[t.effets.length - 1]
   return (
     <>
-      {' '}Report de la demande vers des produits français (option) : le capital des filières de biens échangeables fait baisser la part importée
-      de la demande créée par le programme de {fmtPct(hv('partImporteeDemande'), 0)} à {fmtPct(fin.partImporteePct, 1)} en {fin.annee}
+      {' '}Report de la demande vers des produits français : la part importée pondérée (32,3 % sur la FBCF, S37 ; 22,0 % sur la demande courante, S18)
+      passe de {fmtPct(fin.partImporteeDepartPct, 1)} à {fmtPct(fin.partImporteePct, 1)} en {fin.annee}
       {fin.plancherAtteint ? ' (plancher de 11 % atteint)' : ''}
       {fin.gainEcarte === 'substitution' ? (
         '. Ce gain n’est pas compté : l’effet durable des investissements, plus grand, décrit en partie la même production.'
       ) : (
         <>
           , soit {fmtMd(fin.deltaPibSubstitution, { signe: true, decimales: 1 })} de PIB cette année-là.
-          {fin.gainEcarte === 'offre' && ' L’effet durable des investissements, plus petit, n’est alors pas compté : il décrit en partie la même production.'}
+          {fin.gainEcarte === 'offre' && ' L’effet durable des investissements, plus petit, n’est alors pas compté.'}
         </>
       )}
     </>
@@ -58,33 +58,21 @@ function NoteCroissance({ t, rendementPct, substitution, dureeInvest }: { t: Tra
   const tend = t.tendanciel.find((p) => p.annee === 2030)!
   const ecart = (effet.deltaPib / tend.pib) * 100
   const fin = ANNEES[ANNEES.length - 1]
-  const ecartFin = t.programme.find((p) => p.annee === fin)!.croissanceReellePct - t.tendanciel.find((p) => p.annee === fin)!.croissanceReellePct
+  const moyProg = t.programme.filter((p) => p.annee >= 2027).reduce((s, p) => s + p.croissanceReellePct, 0) / 9
+  const moyTend = t.tendanciel.filter((p) => p.annee >= 2027).reduce((s, p) => s + p.croissanceReellePct, 0) / 9
   return (
     <>
-      En 2030, le PIB avec le programme s’écarte de {fmtPct(ecart, 1, true)} du tendanciel ({fmtMd(effet.deltaPib, { signe: true, decimales: 1 })} courants).
-      Pendant la montée en charge, la demande créée par le programme accélère la croissance
-      {` : jusqu’en 2030 pour la plupart des mesures ; l’investissement des filières, lui, démarre en 2028 et monte en charge sur ${dureeInvest} ans, soit jusqu’en ${2027 + dureeInvest} (hypothèse réglable).`}{' '}
-      {rendementPct > 0 ? (
-        <>
-          Ensuite, à programme constant, l’effet de demande ne croît plus, mais les capacités de production créées par les investissements des filières
-          continuent de s’accumuler ({fmtNombre(rendementPct, 0)} centimes de PIB par an par euro investi, hypothèse réglable) : en {fin}, la croissance
-          reste supérieure de {fmtNombre(ecartFin, 2)} point au tendanciel. Les gains de productivité et de qualification ne sont pas modélisés à part.
-        </>
-      ) : (
-        <>
-          Le rythme complet de l’investissement des filières n’est atteint qu’en {2027 + dureeInvest}, après l’horizon des trajectoires : jusqu’en {fin},
-          la croissance reste portée par cette montée en charge. À programme constant, le PIB garde ensuite son écart et sa croissance revient vers le
-          rythme tendanciel. L’effet durable des investissements sur les capacités de production est réglé à 0 : le surcroît de PIB vient de la seule demande.
-          Hypothèse réglable dans les hypothèses avancées (2 % par défaut, rendement moyen des filières qui créent des capacités ; une partie des
-          investissements de transition remplace des équipements existants sans accroître les capacités, Pisani-Ferry et Mahfouz, S17).
-        </>
-      )}
+      Moyenne 2027-{fin} : {fmtPct(moyProg, 2)} par an avec le programme, contre {fmtPct(moyTend, 2)} en tendanciel. En 2030, le PIB s’écarte de {fmtPct(ecart, 1, true)} du tendanciel ({fmtMd(effet.deltaPib, { signe: true, decimales: 1 })}).
+      Le multiplicateur reflète le bas de cycle fin 2026 (TUC 81,5 %, épargne 17,9 %) en 2027-2028 puis s’atténue jusqu’à −25 % en {fin} ; l’investissement des filières démarre en 2028 sur {dureeInvest} ans et intègre le contenu en importations de la FBCF (32,3 %, S37, avec écrêtement surchauffe &gt; 1,2 % PIB).{' '}
+      {rendementPct > 0
+        ? `Le capital productif net accumulé (45 % d’ajout capacitaire) ajoute ${fmtNombre(rendementPct, 0)} %/an au PIB potentiel.`
+        : 'L’effet durable du capital productif est réglé à 0.'}
       {substitution > 0 && <NoteReport t={t} />}
     </>
   )
 }
 
-function NoteChomage({ t }: { t: Trajectoires }) {
+function NoteChomage({ t, modulesActifs }: { t: Trajectoires; modulesActifs: boolean }) {
   const debut = t.programme[0]
   const fin = t.programme[t.programme.length - 1]
   const effetFin = t.effets[t.effets.length - 1]
@@ -94,11 +82,12 @@ function NoteChomage({ t }: { t: Trajectoires }) {
   const immigres = Math.round(effetFin.travailleursImmigres / 1000) * 1000
   return (
     <>
-      Départ au niveau du 3<sup>e</sup> trimestre 2026 ({fmtPct(debut.tauxChomagePct)}, Insee, S51), maintenu constant en tendanciel sur une base de{' '}
-      {fmtNombre(hv('populationActive') / 1e6, 2)} millions d’actifs (S52). En {fin.annee}, les filières d’investissement pourvoient{' '}
-      {fmtNombre(pourvusChomeurs, 0)} emplois par des chômeurs (directs et induits) et {fmtNombre(immigres, 0)} par des travailleurs immigrés
-      (qui s’ajoutent à la population active), ramenant le taux de chômage à {fmtPct(fin.tauxChomagePct)} ({fmtNombre(ecart, 1, true)} {unite}).
-      Calcul simplifié à un pour un, sans flexion du halo autour du chômage ni créations de postes publics du cadrage ; emplois de 8 filières sur 10 non sourcés.
+      Départ au niveau du 3<sup>e</sup> trimestre 2026 ({fmtPct(debut.tauxChomagePct)}, Insee S51) sur {fmtNombre(hv('populationActive') / 1e6, 2)} M d’actifs (S52).
+      En {fin.annee}, les filières pourvoient {fmtNombre(pourvusChomeurs, 0)} emplois par des chômeurs
+      {modulesActifs
+        ? ` et ${fmtNombre(immigres, 0)} par des travailleurs immigrés (qui s’ajoutent à la population active)`
+        : ' (offre de travail élastique : sans goulot par métier ni immigration supplémentaire)'}
+      , ramenant le taux de chômage BIT à {fmtPct(fin.tauxChomagePct)} ({fmtNombre(ecart, 1, true)} {unite}).
     </>
   )
 }
@@ -111,8 +100,8 @@ function NoteRecettes({ t }: { t: Trajectoires }) {
   return (
     <>
       Tendanciel constant à {fmtPct(t30.recettesPct)} du PIB (Insee, S11). En 2030, le programme porte les recettes publiques à{' '}
-      {fmtPct(p30.recettesPct)} du PIB ({fmtNombre(ecart, 1, true)} {unite}), en incluant les prélèvements nouveaux, les recettes sur le surcroît d’activité,
-      la régularisation, l’effet direct de l’électricité et la réaffectation CADES lorsqu’elle est comptée dans le solde.
+      {fmtPct(p30.recettesPct)} du PIB ({fmtNombre(ecart, 1, true)} {unite}) : prélèvements nouveaux, recettes induites, régularisation (si active),
+      effet direct électricité et CADES uniquement si l’option hors norme Maastricht est cochée.
     </>
   )
 }
@@ -124,11 +113,97 @@ function NoteDepenses({ t }: { t: Trajectoires }) {
   const unite = Math.abs(ecart) < 2 ? 'point' : 'points'
   return (
     <>
-      Point de départ à {fmtPct(t.tendanciel[0].depensesPct)} du PIB en 2026 (recettes de {fmtPct(hv('tauxRecettesPubliques'))} plus déficit de{' '}
-      {fmtPct(-hv('deficitTendanciel'))}). En 2030, le programme porte les dépenses publiques à {fmtPct(p30.depensesPct)} du PIB (
-      {fmtNombre(ecart, 1, true)} {unite} par rapport au tendanciel) : dépenses nouvelles, dépenses des nouveaux habitants et frictions,
-      nettes des coûts évités et des économies d’intérêts des leviers monétaires hors CADES (Recettes − Dépenses = Solde).
+      Départ à {fmtPct(t.tendanciel[0].depensesPct)} du PIB en 2026 (52,2 % recettes + 5,5 % déficit ; 57,9 % dès 2028). En 2030, les dépenses totales atteignent{' '}
+      {fmtPct(p30.depensesPct)} du PIB ({fmtNombre(ecart, 1, true)} {unite}) : dépenses primaires (nouvelles, nouveaux habitants, bonification, nettes des coûts évités)
+      plus la charge d’intérêts nette dynamique (Recettes − Dépenses = Solde).
     </>
+  )
+}
+
+function NoteInterets({ t }: { t: Trajectoires }) {
+  const p35 = t.programme[t.programme.length - 1]
+  const t35 = t.tendanciel[t.tendanciel.length - 1]
+  const ecart = p35.chargeInterets - t35.chargeInterets
+  return (
+    <>
+      Refinancement progressif sur la maturité moyenne AFT ({fmtNombre(hv('maturiteDetteAft'), 1)} ans, S55) + financement du déficit annuel + rachat d’Engie (~48 Md€ en 2028),
+      net des économies d’intérêts des leviers monétaires (dont le gel BCE sur stock Eurosystème amorti : {fmtMd(p35.stockBce)} restants en {p35.annee}).
+      En {p35.annee} : {fmtMd(p35.chargeInterets)} ({fmtPct(p35.chargeInteretsPct)} du PIB), soit {fmtMd(ecart, { signe: true })} par rapport au tendanciel ({fmtMd(t35.chargeInterets)}).
+    </>
+  )
+}
+
+function NoteOat({ t, sensSpread }: { t: Trajectoires; sensSpread: number }) {
+  const p35 = t.programme[t.programme.length - 1]
+  const t35 = t.tendanciel[t.tendanciel.length - 1]
+  const ecartPdb = Math.round((p35.tauxOatPct - t35.tauxOatPct) * 100)
+  return (
+    <>
+      Prime de risque symétrique calibrée sur Laubach 2009 (S56 : +2,5 pdb/pt dette portés à +4,0 pdb au-delà de 130 %, +18 pdb/pt déficit) et Borgy et al. 2011 (S57 : Canal 1 déficit primaire &gt; +0,8 pt, Canal 2 conflit juridique UE jusqu’à +35 pdb à traités constants, atténuation symétrique partMarchePrive = 0,60 sous planchers Trésor complets),
+      avec sensibilité à {fmtNombre(sensSpread, 1)}x. En {p35.annee} : {fmtPct(p35.tauxOatPct, 2)} contre {fmtPct(t35.tauxOatPct, 2)} en tendanciel ({ecartPdb >= 0 ? `+${ecartPdb}` : ecartPdb} pdb).
+    </>
+  )
+}
+
+function ImpactMarcheTravail({
+  avec,
+  sans,
+  offreElastique,
+  onBasculer,
+}: {
+  avec: Trajectoires
+  sans: Trajectoires
+  offreElastique: boolean
+  onBasculer: (offreElastique: boolean) => void
+}) {
+  const a35 = avec.programme[avec.programme.length - 1]
+  const s35 = sans.programme[sans.programme.length - 1]
+  const e35 = avec.effets[avec.effets.length - 1]
+  const dPib = a35.pib - s35.pib
+  const dDef = a35.soldePct - s35.soldePct
+  const dDette = a35.dettePct - s35.dettePct
+  const dChom = a35.tauxChomagePct - s35.tauxChomagePct
+  return (
+    <div className="mt-5 rounded-xl border border-line bg-surface-alt p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-sm font-bold">
+          Impact isolé des contraintes de main-d’œuvre et des migrations en 2035
+        </h3>
+        <button
+          type="button"
+          onClick={() => onBasculer(!offreElastique)}
+          className="rounded-lg border border-brand/40 bg-surface px-2.5 py-1 text-xs font-semibold text-brand hover:bg-brand-soft"
+        >
+          {offreElastique ? 'Revenir en marché du travail contraint par métiers' : 'Tester en offre de travail élastique'}
+        </button>
+      </div>
+      <p className="mt-1 text-xs text-ink-soft">
+        Comparaison à réglages identiques entre un marché du travail contraint par métiers (tensions ROME, dépenses des nouveaux habitants {fmtMd(-e35.depensesNouveauxHabitants, { signe: true })} en 2035,
+        cotisations de régularisation {fmtMd(e35.recettesRegularisation, { signe: true })} en 2035) et une offre de travail élastique (emplois pourvus sans goulot sectoriel ni flux migratoire supplémentaire).
+      </p>
+      <div className="mt-2.5 grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
+        <div className="rounded-lg bg-surface p-2.5">
+          <span className="block text-ink-soft">PIB 2035 (écart)</span>
+          <strong className="nombre text-sm text-ink">{fmtMd(dPib, { signe: true })}</strong>
+          <span className="block text-[11px] text-ink-soft">Contraint {fmtMd(a35.pib, { decimales: 0 })} / Élastique {fmtMd(s35.pib, { decimales: 0 })}</span>
+        </div>
+        <div className="rounded-lg bg-surface p-2.5">
+          <span className="block text-ink-soft">Déficit / PIB 2035</span>
+          <strong className="nombre text-sm text-ink">{fmtNombre(dDef, 2, true)} pt</strong>
+          <span className="block text-[11px] text-ink-soft">Contraint {fmtPct(a35.soldePct, 2)} / Élastique {fmtPct(s35.soldePct, 2)}</span>
+        </div>
+        <div className="rounded-lg bg-surface p-2.5">
+          <span className="block text-ink-soft">Dette / PIB 2035</span>
+          <strong className="nombre text-sm text-ink">{fmtNombre(dDette, 2, true)} pt</strong>
+          <span className="block text-[11px] text-ink-soft">Contraint {fmtPct(a35.dettePct)} / Élastique {fmtPct(s35.dettePct)}</span>
+        </div>
+        <div className="rounded-lg bg-surface p-2.5">
+          <span className="block text-ink-soft">Chômage BIT 2035</span>
+          <strong className="nombre text-sm text-ink">{fmtNombre(dChom, 2, true)} pt</strong>
+          <span className="block text-[11px] text-ink-soft">Contraint {fmtPct(a35.tauxChomagePct)} / Élastique {fmtPct(s35.tauxChomagePct)}</span>
+        </div>
+      </div>
+    </div>
   )
 }
 
@@ -150,20 +225,27 @@ function DecompositionEffet({ t, params }: { t: Trajectoires; params: Simulation
     ['Prélèvements nouveaux (proportionnels au PIB avec programme)', (e) => e.prelevements],
     [`Recettes sur le surcroît d’activité (${theta} centimes par euro de PIB)`, (e) => e.recettesInduites],
     ['Coûts évités', (e) => e.coutsEvites],
-    ['Leviers monétaires et financiers', (e) => e.leviers],
+    ['Leviers monétaires et financiers (gel BCE amorti, primaire BCE, Trésor, CADES si cochée)', (e) => e.leviers],
     ['Électricité à prix régulé : effet direct (impôt sur les sociétés, dividende d’EDF, TVA)', (e) => e.electriciteDirect],
-    ['Dépenses nouvelles', (e) => -e.depenses],
-    ['Dépenses des nouveaux habitants (immigration de travail, 21 300 € par habitant en euros 2025)', (e) => -e.depensesNouveauxHabitants],
+    ['Dépenses nouvelles primaires', (e) => -e.depenses],
+    ['Dépenses des nouveaux habitants (immigration de travail)', (e) => -e.depensesNouveauxHabitants],
     ['Régularisation : cotisations des personnes régularisées en emploi', (e) => e.recettesRegularisation],
-    ['Frictions (bonification, spread, importations)', (e) => -e.frictions],
+    ['Bonification du pôle public bancaire (friction)', (e) => -e.frictions],
+    ['Écart de charge d’intérêts de marché et spreads OAT (dette + Engie + Borgy/Laubach)', (e) => -e.deltaInteretsMarche],
   ]
   const pib: [string, (e: (typeof effets)[number]) => number][] = [
-    ['dont investissements des filières × multiplicateur', (e) => e.deltaPibFilieres],
-    ['dont dépenses courantes', (e) => e.deltaPibDepensesCourantes],
+    ['dont investissements des filières × multiplicateur × cycle × ratio FBCF (32,3 % importé)', (e) => e.deltaPibFilieres],
+    ['dont dépenses courantes (ajustées du cycle)', (e) => e.deltaPibDepensesCourantes],
     ['dont activité freinée par les prélèvements nouveaux', (e) => e.deltaPibRecessif],
     [`dont capacités de production (capital accumulé × ${fmtNombre(params.rendementCapitalPct, 0)} %)`, (e) => e.deltaPibOffre],
-    ['dont baisse de la facture d’électricité (+0,14 × baisse de la facture, simulation et non mesure)', (e) => e.deltaPibElectricite],
-    [`dont report de la demande vers des produits français (${fmtNombre(params.substitutionImports, 2)} point par point de PIB investi)`, (e) => e.deltaPibSubstitution],
+    ['dont baisse de la facture d’électricité (+0,14 × baisse de la facture)', (e) => e.deltaPibElectricite],
+    [`dont report de la demande vers des produits français (${fmtNombre(params.substitutionImports, 2)} pt/pt PIB)`, (e) => e.deltaPibSubstitution],
+  ]
+  const finance: [string, (e: (typeof effets)[number]) => string][] = [
+    ['Charge d’intérêts nette payée (Md€ courants)', (e) => fmtNombre(e.interets, 1)],
+    ['Charge d’intérêts tendancielle (Md€ courants)', (e) => fmtNombre(e.interetsTendanciel, 1)],
+    ['Taux d’émission OAT 10 ans marginal (%)', (e) => fmtNombre(e.tauxOatPct, 2)],
+    ['Stock Eurosystème (PSPP + PEPP) amorti restant (Md€)', (e) => fmtNombre(e.stockBce, 1)],
   ]
   const personnes: [string, (e: (typeof effets)[number]) => number][] = [
     ['Emplois directs du programme à pourvoir (hors emplois induits)', (e) => e.emploisDirectsCrees],
@@ -189,8 +271,8 @@ function DecompositionEffet({ t, params }: { t: Trajectoires; params: Simulation
     <div className="mt-6">
       <h3 className="text-sm font-bold">D’où vient l’effet du programme sur le solde public</h3>
       <p className="mt-1 text-xs text-ink-soft">
-        Chaque ligne s’ajoute au solde tendanciel ; leur somme donne l’effet total. Les recettes publiques existantes (52,2 % du PIB) et les prélèvements
-        nouveaux suivent le PIB ; le surcroît de PIB dû au programme, détaillé en bas, rapporte en plus les recettes de la deuxième ligne.
+        Chaque ligne s’ajoute au solde tendanciel ; leur somme donne l’effet total (identité exacte Recettes − Dépenses = Solde).
+        Les écarts d’intérêts de marché intègrent le refinancement AFT (8,5 ans), le rachat d’Engie et les spreads OAT Borgy/Laubach, sans double compte.
       </p>
       <div className="mt-2 overflow-x-auto">
         <table className="w-full min-w-[44rem] text-left text-xs sm:text-sm">
@@ -209,8 +291,18 @@ function DecompositionEffet({ t, params }: { t: Trajectoires; params: Simulation
             </tr>
             <tr className="border-b border-line">
               <th scope="row" className="px-2 py-1 font-medium">Amélioration du solde, points de PIB</th>
-              {points.map((v, i) => <td key={ANNEES_EFFET[i]} className={cellule}>{fmtNombre(v, 1, true)}</td>)}
+              {points.map((v, i) => <td key={ANNEES_EFFET[i]} className={cellule}>{fmtNombre(v, 2, true)}</td>)}
             </tr>
+            <tr className="border-b border-line/60">
+              <th scope="row" className="px-2 pb-1 pt-3 font-semibold">Dette, intérêts et stock BCE</th>
+              {effets.map((e) => <td key={e.annee} className={`${cellule} pt-3`} aria-hidden="true" />)}
+            </tr>
+            {finance.map(([libelle, f]) => (
+              <tr key={libelle} className="border-b border-line/60 text-ink-soft">
+                <th scope="row" className="py-1 pl-5 pr-2 font-normal">{libelle}</th>
+                {effets.map((e) => <td key={e.annee} className={cellule}>{f(e)}</td>)}
+              </tr>
+            ))}
             <tr className="border-b border-line/60">
               <th scope="row" className="px-2 pb-1 pt-3 font-semibold">Surcroît de PIB dû au programme</th>
               {effets.map((e) => <td key={e.annee} className={`${cellule} pt-3 font-semibold`}>{md(e.deltaPib)}</td>)}
@@ -234,33 +326,32 @@ function DecompositionEffet({ t, params }: { t: Trajectoires; params: Simulation
           </tbody>
         </table>
       </div>
+      {params.modulesMainOeuvreActifs && (
+        <p className="mt-2 text-xs text-ink-soft">
+          Arrivées nettes supplémentaires : {fmtNombre(Math.round(arrivees / 1000) * 1000, 0)} par an en moyenne de 2028 à {FIN}, en plus des 150 000 par an du scénario central de l’Insee.
+        </p>
+      )}
       <p className="mt-2 text-xs text-ink-soft">
-        Arrivées nettes supplémentaires : {fmtNombre(Math.round(arrivees / 1000) * 1000, 0)} par an en moyenne de 2028 à {FIN}, en plus des 150 000 par an du scénario central de l’Insee.
-        Les travailleurs immigrés ne s’ajoutent pas au surcroît de PIB : celui-ci suppose déjà tous les emplois pourvus ; ils le rendent possible là où les chômeurs du métier ne suffisent pas.
-      </p>
-      <p className="mt-2 text-xs text-ink-soft">
-        Pour mémoire, le moteur (cascade ci-dessus) donne {fmtMd(t.composantesAn1.soldeMoteur, { signe: true, decimales: 1 })} en An 1 et{' '}
-        {fmtMd(t.composantesAP.soldeMoteur, { signe: true, decimales: 1 })} en année pleine, en euros 2027. La trajectoire s’en écarte parce qu’elle convertit
-        les montants en euros courants, applique les prélèvements nouveaux au PIB avec programme et calcule les recettes sur le surcroît d’activité
-        au lieu des retours fiscaux des filières, des retours sur dépenses courantes et de l’effet récessif du moteur, qu’elle remplace pour ne rien compter deux fois.
+        Pour mémoire, le moteur statique (cascade ci-dessus, année pleine de référence 2030 en euros 2027) donne {fmtMd(t.composantesAn1.soldeMoteur, { signe: true, decimales: 1 })} en An 1 et{' '}
+        {fmtMd(t.composantesAP.soldeMoteur, { signe: true, decimales: 1 })} en année pleine. La trajectoire en diffère par l’étalement de l’investissement sur {params.dureeMonteeInvestissement} ans,
+        l’atténuation conjoncturelle du multiplicateur, l’amortissement annuel du stock BCE et la dynamique cumulée d’intérêts et de spreads OAT.
       </p>
       {ecartes.length > 0 && (
         <p className="mt-2 text-xs text-ink-soft">
-          Garde-fou : en {ecartes.map((e) => e.annee).join(', ')}, l’effet durable des investissements et le report de la demande sont tous deux positifs.
-          Ils peuvent décrire la même production nouvelle : seul le plus grand est retenu, l’autre est mis à 0 dans le tableau.
+          Garde-fou : en {ecartes.map((e) => e.annee).join(', ')}, l’effet durable des investissements et le report de la demande sont tous deux positifs ;
+          seul le plus grand est retenu, l’autre est mis à 0 dans le tableau.
         </p>
       )}
     </div>
   )
 }
 
-/** Repère : les montants du cadrage officiel de première année (S1), lus avec les réserves déjà documentées dans la méthodologie. */
 function ReperePremiereAnnee({ t, onMethodologie }: { t: Trajectoires; onMethodologie: () => void }) {
   return (
     <aside aria-labelledby="repere-cadrage" className="rounded-xl border border-line bg-surface-alt p-4 text-sm shadow-sm">
       <h2 id="repere-cadrage" className="text-sm font-bold">Repère : cadrage officiel de première année (2027)</h2>
       <p className="mt-1 text-ink-soft">
-        À lire avec esprit critique : ce n’est pas un chiffrage du programme sur la durée, que le simulateur cherche à évaluer.
+        À lire avec esprit critique : ce n’est pas un chiffrage du programme sur la durée, que le simulateur évalue jusqu’en 2035.
       </p>
       <ul className="mt-2 list-disc space-y-1 pl-5 text-ink-soft">
         <li>
@@ -268,20 +359,17 @@ function ReperePremiereAnnee({ t, onMethodologie }: { t: Trajectoires; onMethodo
           <strong className="nombre text-ink">{fmtMd(hv('recettesAn1'))}</strong> de recettes en première année.
         </li>
         <li>
-          Solde calculé par le moteur pour la première année avec les réglages actuels :{' '}
-          <strong className="nombre text-ink">{fmtMd(t.composantesAn1.soldeMoteur, { signe: true, decimales: 1 })}</strong> (euros 2027, pour mémoire).
+          Solde calculé par le moteur statique pour la première année avec les réglages actuels :{' '}
+          <strong className="nombre text-ink">{fmtMd(t.composantesAn1.soldeMoteur, { signe: true, decimales: 1 })}</strong> (euros 2027).
         </li>
         <li>
-          Selon S1, le document « ne constitue pas un chiffrage complet du programme L’Avenir en Commun qui s’étalera sur plusieurs années » ;
-          il vise un ajustement de 25 Md€. Plusieurs mesures y sont citées sans chiffrage officiel.
-        </li>
-        <li>
-          Le modèle d’origine a été corrigé sur quatre points : bonification du pôle bancaire, CADES, coûts évités, effet récessif des prélèvements nouveaux.
+          Six corrections structurelles appliquées par rapport au modèle d’origine : bonification du pôle bancaire, neutralité comptable CADES (SEC 2010),
+          part budgétaire des coûts évités, effet récessif des prélèvements, spreads OAT dynamiques (Borgy/Laubach) et contenu en importations de la FBCF (32,3 %, S37).
         </li>
       </ul>
       <p className="mt-2">
         <button type="button" onClick={onMethodologie} className="font-semibold text-brand underline">
-          Voir la méthodologie
+          Voir la méthodologie et les sources
         </button>
       </p>
     </aside>
@@ -289,23 +377,33 @@ function ReperePremiereAnnee({ t, onMethodologie }: { t: Trajectoires; onMethodo
 }
 
 export function SimulateurTab({ etat, modele }: { etat: Etat; modele: Modele }) {
-  const { params, setParam, appliquerScenario, rho, setRho, scenarioActif, sansLeviersActif, changerLeviers, reinitialiser, reinitialisable, setOnglet } = etat
-  const { resultat: r, trajectoires: t, soldesScenarios, soldesSansLeviers } = modele
+  const {
+    params,
+    setParam,
+    appliquerScenario,
+    rho,
+    setRho,
+    scenarioActif,
+    offreElastique,
+    changerMarcheTravail,
+    reinitialiser,
+    reinitialisable,
+    setOnglet,
+  } = etat
+  const { resultat: r, trajectoires: t, trajectoiresMarcheContraint, trajectoiresOffreElastique, resumesPresets } = modele
   const gel = params.gelBcePct > 0
   return (
     <div className="space-y-5">
       <Carte>
-        <h2 className="text-xl font-extrabold">Explorer les effets budgétaires d’un programme de dépenses, de recettes et d’investissement</h2>
+        <h2 className="text-xl font-extrabold">Explorer les effets budgétaires et macroéconomiques du chiffrage AEC 2027</h2>
         <div className="mt-2 max-w-4xl space-y-2 text-sm text-ink-soft">
           <p>
-            Cet outil reprend un chiffrage budgétaire fondé sur le cadrage de première année publié par le programme et sur des hypothèses
-            complémentaires, puis calcule la variation du solde des administrations publiques par rapport à une trajectoire sans réforme.
-            Chaque curseur correspond à une hypothèse explicite, et chaque chiffre est calculé par le moteur, jamais saisi à la main.
+            Ce simulateur s’appuie sur le socle macroéconomique du 27/11/2026 (Insee T3 2026 à −0,2 %, acquis 2026 à +0,1 %, Commission européenne automne 2026 : dette fin 2026 à 119,2 % du PIB, 140,3 % en 2035 sans réforme)
+            et propose trois scénarios de référence en comptabilité consolidée (Maastricht), tout en permettant d’ajuster chaque paramètre :
+            10 filières d’investissement, Monte-Carlo (5 000 tirages), électricité régulée, rachat d’Engie portant intérêt, contrainte de main-d’œuvre et régularisation.
           </p>
           <p>
-            Pour le lire : partez d’un préréglage puis ajustez les curseurs ; les résultats portent sur l’année pleine et sur les trajectoires jusqu’en 2035. Le badge de chaque
-            valeur indique son degré de fiabilité ; de nombreuses valeurs sont des hypothèses non sourcées. Les intervalles Monte-Carlo ne portent que
-            sur le volume d’investissement des filières. Il s’agit d’un outil pédagogique, pas d’une prévision.{' '}
+            Chaque curseur correspond à une hypothèse explicite et chaque chiffre est calculé par le moteur.{' '}
             <button type="button" onClick={() => setOnglet('methodologie')} className="font-semibold text-brand underline">
               Lire la méthodologie et les sources
             </button>
@@ -317,11 +415,10 @@ export function SimulateurTab({ etat, modele }: { etat: Etat; modele: Modele }) 
       <Carte>
         <Presets
           actif={scenarioActif}
-          sansLeviers={sansLeviersActif}
-          soldes={soldesScenarios}
-          soldesSans={soldesSansLeviers}
-          onChoisir={(c) => appliquerScenario(c, sansLeviersActif)}
-          onChangerLeviers={changerLeviers}
+          offreElastique={offreElastique}
+          resumes={resumesPresets}
+          onChoisir={(c) => appliquerScenario(c, offreElastique)}
+          onChangerMarcheTravail={changerMarcheTravail}
           onReinitialiser={reinitialiser}
           reinitialisable={reinitialisable}
         />
@@ -341,8 +438,8 @@ export function SimulateurTab({ etat, modele }: { etat: Etat; modele: Modele }) 
 
       <HypothesesAvancees params={params} rho={rho} setRho={setRho} setParam={setParam} bonificationMd={r.frictions.bonification} />
 
-      <Carte titre="Du solde sans réforme au solde avec réforme : décomposition">
-        <p className="mb-3 text-sm text-ink-soft">Chaque barre est une composante du solde, en Md€ par an. Sur mobile, le graphique défile horizontalement.</p>
+      <Carte titre="Du solde sans réforme au solde avec réforme : décomposition (année pleine, référence 2030)">
+        <p className="mb-3 text-sm text-ink-soft">Chaque barre est une composante du solde consolidé APU (Md€/an, euros 2027). Sur mobile, le graphique défile horizontalement.</p>
         <Cascade resultat={r} />
       </Carte>
 
@@ -366,7 +463,7 @@ export function SimulateurTab({ etat, modele }: { etat: Etat; modele: Modele }) 
             description={`Taux de chômage au sens du BIT de ${DEBUT} à ${FIN}, avec le programme et en tendanciel.`}
             annees={ANNEES}
             unite="% des actifs"
-            note={<NoteChomage t={t} />}
+            note={<NoteChomage t={t} modulesActifs={params.modulesMainOeuvreActifs} />}
             domaine={[5, 9]}
             pasGraduation={1}
             decimales={1}
@@ -381,7 +478,7 @@ export function SimulateurTab({ etat, modele }: { etat: Etat; modele: Modele }) 
             annees={ANNEES}
             unite="% du PIB"
             note={<NoteRecettes t={t} />}
-            domaine={[50, 64]}
+            domaine={[50, 62]}
             decimales={1}
             series={[
               { nom: 'Avec le programme', couleur: 'var(--color-brand)', valeurs: t.programme.map((p) => p.recettesPct) },
@@ -394,7 +491,7 @@ export function SimulateurTab({ etat, modele }: { etat: Etat; modele: Modele }) 
             annees={ANNEES}
             unite="% du PIB"
             note={<NoteDepenses t={t} />}
-            domaine={[50, 64]}
+            domaine={[52, 66]}
             decimales={1}
             series={[
               { nom: 'Avec le programme', couleur: 'var(--color-brand)', valeurs: t.programme.map((p) => p.depensesPct) },
@@ -417,103 +514,63 @@ export function SimulateurTab({ etat, modele }: { etat: Etat; modele: Modele }) 
           />
           <Courbes
             titre="Dette publique, % du PIB"
-            description={`Dette publique en pourcentage du PIB de ${DEBUT} à ${FIN}, avec le programme, en tendanciel et hors stock BCE gelé.`}
+            description={`Dette publique en pourcentage du PIB de ${DEBUT} à ${FIN}, avec le programme, en tendanciel et hors stock BCE gelé amorti.`}
             annees={ANNEES}
             unite="% du PIB"
             series={[
               { nom: 'Avec le programme', couleur: 'var(--color-brand)', valeurs: t.programme.map((p) => p.dettePct) },
               { nom: 'Tendanciel', couleur: 'var(--color-ink-soft)', pointille: true, valeurs: t.tendanciel.map((p) => p.dettePct) },
               ...(gel
-                ? [{ nom: 'Dette hors stock BCE gelé (indicateur non Maastricht)', couleur: 'var(--color-negatif)', pointille: true, valeurs: t.programme.map((p) => p.detteHorsBcePct) }]
+                ? [{ nom: 'Dette hors stock BCE gelé amorti (non Maastricht)', couleur: 'var(--color-negatif)', pointille: true, valeurs: t.programme.map((p) => p.detteHorsBcePct) }]
                 : []),
             ]}
           />
+          <Courbes
+            titre="Charge d’intérêts de la dette, Md€ courants"
+            description={`Charge d’intérêts nette payée sur la dette publique de ${DEBUT} à ${FIN}, avec le programme et en tendanciel.`}
+            annees={ANNEES}
+            unite="Md€"
+            note={<NoteInterets t={t} />}
+            decimales={1}
+            series={[
+              { nom: 'Avec le programme', couleur: 'var(--color-brand)', valeurs: t.programme.map((p) => p.chargeInterets) },
+              { nom: 'Tendanciel', couleur: 'var(--color-ink-soft)', pointille: true, valeurs: t.tendanciel.map((p) => p.chargeInterets) },
+            ]}
+          />
+          <Courbes
+            titre="Taux d’émission OAT 10 ans marginal, %"
+            description={`Taux d’émission OAT 10 ans avec prime de risque souveraine de ${DEBUT} à ${FIN}, avec le programme et en tendanciel.`}
+            annees={ANNEES}
+            unite="%"
+            note={<NoteOat t={t} sensSpread={params.sensibiliteSpread} />}
+            domaine={[2, 5]}
+            decimales={2}
+            series={[
+              { nom: 'Avec le programme', couleur: 'var(--color-brand)', valeurs: t.programme.map((p) => p.tauxOatPct) },
+              { nom: 'Tendanciel', couleur: 'var(--color-ink-soft)', pointille: true, valeurs: t.tendanciel.map((p) => p.tauxOatPct) },
+            ]}
+          />
         </div>
+        <ImpactMarcheTravail
+          avec={trajectoiresMarcheContraint}
+          sans={trajectoiresOffreElastique}
+          offreElastique={offreElastique}
+          onBasculer={changerMarcheTravail}
+        />
         <DecompositionEffet t={t} params={params} />
         <div className="mt-4 space-y-1 text-xs text-ink-soft">
           <p>
-            Scénario tendanciel : PIB 2025 de {fmtNombre(hv('pib2025'), 1)} Md€ (Insee, S10), croissance réelle de {fmtPct(hv('croissance2026'))} en 2026,
-            {' '}{fmtPct(hv('croissance2027'))} en 2027 et {fmtPct(hv('croissance2028'))} en 2028 (Insee et Banque de France, S12 et S13), puis{' '}
-            {fmtPct(params.croissanceLongTermePct)} par an (dernière projection prolongée ; réglable), inflation de {fmtPct(params.inflationPct)} (S13, S14),
-            recettes publiques à {fmtPct(hv('tauxRecettesPubliques'))} du PIB (Insee, S11), déficit 2026 de {fmtPct(-hv('deficitTendanciel'))} du PIB (S1, S14),
-            puis dépenses au rythme du PIB{params.ecartDepensesPct === 0 ? ' (déficit tendanciel constant ; écart réglable)' : `, avec un écart de ${fmtNombre(params.ecartDepensesPct, 1, true)} point par an (hypothèse du modèle)`},
-            dette fin 2026 de {fmtNombre(hv('dette2026'), 0)} Md€ (119,3 % du PIB, hypothèse pessimiste du PLF 2027, S14),
-            taux de chômage BIT de {fmtPct(hv('tauxChomage2026'))} au T3 2026 (Insee, S51), maintenu constant en tendanciel sur une base de {fmtNombre(hv('populationActive') / 1e6, 2)} millions d’actifs (S52).
+            Socle tendanciel (référence 27/11/2026) : PIB 2025 de {fmtNombre(hv('pib2025'), 1)} Md€ (Insee, S10), T3 2026 révisé à −0,2 % (récession technique),
+            acquis 2026 à {fmtPct(hv('croissance2026'))} (Insee, S53), {fmtPct(hv('croissance2027'))} en 2027, {fmtPct(hv('croissance2028'))} en 2028 et {fmtPct(hv('croissance2029'))} en 2029 (Commission européenne, S54),
+            puis {fmtPct(params.croissanceLongTermePct, 2)} par an dès 2030 (réglable ; moyenne 2027-2035 : +1,03 %/an), déflateur à {fmtPct(params.inflationPct)} dès 2029 (1,66 % / 1,53 % / 2,48 % en 2026-2028),
+            recettes à {fmtPct(hv('tauxRecettesPubliques'))} du PIB (S11), déficit tendanciel de 5,5 % (2026), 5,4 % (2027) puis 5,7 % dès 2028,
+            dette fin 2026 à {fmtPct(hv('dette2026Pct'))} du PIB (convergeant vers {fmtPct(t.tendanciel[t.tendanciel.length - 1].dettePct)} en {FIN}),
+            chômage BIT à {fmtPct(hv('tauxChomage2026'))} (S51), taux d’épargne à {fmtPct(hv('tauxEpargne2026'))} et TUC à {fmtPct(hv('tuc2026'))}.
           </p>
           <p>
-            Programme : les montants du moteur (euros 2027) sont nuls en 2026, égaux à l’An 1 en 2027, interpolés en 2028-2029, puis égaux à l’année pleine
-            dès 2030 ; l’inflation les convertit en euros courants. Seule exception, l’investissement des filières suit son propre calendrier.{' '}
-            Les flux liés à l’investissement des filières (surcroît de PIB, capital, coûts évités, part de l’État dans l’investissement, bonification,
-            investissement de substitution) sont nuls en 2026 et 2027, puis montent linéairement à partir de 2028 : le rythme d’une année vaut le rythme
-            de pleine année × (année − 2027) / {params.dureeMonteeInvestissement}, plafonné à 1 (hypothèse réglable ; avec 10 ans, environ la moitié du rythme est atteinte en 2032 ;
-            repères : en Espagne, 35 % des investissements du plan de relance réalisés fin 2025 contre 87 % des réformes, Funcas, S19 ; objectif de
-            100 % d’énergies renouvelables en 2060).{' '}
-            {params.partPretsUtilisesPct < 100 ? (
-              <>
-                {fmtNombre(params.partPretsUtilisesPct, 0)} % seulement des prêts du pôle public bancaire sont empruntés : l’investissement qu’auraient
-                financé les autres n’a pas lieu, à chaque étape de la montée en charge (hypothèse réglable ; repère : l’Espagne a conservé environ 27 % de son enveloppe de prêts européens, Funcas, S19).{' '}
-              </>
-            ) : (
-              <>Tous les prêts du pôle public bancaire sont supposés empruntés (réglable ; repère espagnol : environ 27 %, Funcas, S19).{' '}</>
-            )}
-            {params.rendementCapitalPct > 0 ? (
-              <>
-                Les investissements des filières s’accumulent en capital, qui ajoute chaque année au PIB {fmtNombre(params.rendementCapitalPct, 0)} centimes
-                par euro investi, dès l’année suivante (hypothèse réglable ; 2 % par défaut : moyenne des rendements nets par filière pondérée par l’investissement, S31 à S36 ; repères : FMI, S15 ; Bom et Ligthart, S16 ; à l’inverse, Pisani-Ferry et Mahfouz, S17).
-              </>
-            ) : (
-              <>
-                Les investissements des filières n’ont qu’un effet de demande : leur effet durable sur les capacités de production est réglé à 0 (2 % par défaut,
-                voir la méthodologie ; S17 et S35 : une partie des investissements de transition n’accroît pas les capacités). Réglable de 0 à 20 % (repères : FMI, S15 ;
-                Bom et Ligthart, S16).
-              </>
-            )}{' '}
-            {params.substitutionImports > 0 ? (
-              <>
-                Report de la demande vers des produits français : chaque point de PIB de capital installé par les filières de biens échangeables
-                (automobile, industrie, agriculture, mer, numérique) fait baisser de {fmtNombre(params.substitutionImports, 2)} point la part importée de la
-                demande créée par le programme, partie de {fmtPct(hv('partImporteeDemande'), 0)} (Banque de France, S18) et bornée à{' '}
-                {fmtPct(hv('partImporteeMin'), 0)} (son niveau de 1965) ; si l’effet durable est aussi activé, seul le plus grand des deux gains est retenu
-                (hypothèse réglable ; 0,45 par défaut, dérivé de S18 et S31 faute de source directe).
-              </>
-            ) : (
-              <>
-                Le report de la demande vers des produits français (réindustrialisation) est réglé à 0 (0,45 par défaut, valeur dérivée de S18 et S31) ; réglable de 0 à 2.
-              </>
-            )}
-          </p>
-          <p>
-            Électricité : {params.ecartPrixElectricite === 0 ? (
-              <>par défaut, aucun écart entre le prix de marché tendanciel et le coût complet du nucléaire : aucun effet (réglable dans les hypothèses avancées). </>
-            ) : (
-              <>
-                écart de {fmtNombre(params.ecartPrixElectricite, 0)} €/MWh par rapport au coût complet (euros 2027) et marge de {fmtNombre(params.margeElectricite, 1)} €/MWh pendant {params.anneesEcartElectricite} an{params.anneesEcartElectricite > 1 ? 's' : ''} à partir de 2028 :
-                le gain est l’écart moins la marge et moins la minoration du versement nucléaire universel (S30), sans jamais être négatif (le prix régulé n’excède pas le prix sans programme) ;
-                effet de −40 % de la baisse de la facture sur le solde (impôt sur les sociétés d’EDF, dividende, TVA) et de +0,14 de PIB par euro de baisse (simulation du
-                modèle FR-BDF de la Banque de France, S27, et non mesure). {' '}
-              </>
-            )}
-            Le scénario tendanciel ne finance aucun bouclier tarifaire : si le tendanciel en avait financé un comme en 2022, le programme l’économiserait ; ce gain n’est pas compté. Aucune baisse du prix du gaz n’est modélisée.
-          </p>
-          <p>
-            Main-d’œuvre : {fmtNombre(params.partChomeursMobilisablesPct, 0)} % des demandeurs d’emploi de chaque groupe de métiers (DARES, 09/2026, S38) peuvent occuper les emplois directs créés ;
-            les emplois en excédent sont pourvus à {fmtNombre(params.partEmploisManquantsImmigrationPct, 0)} % par une nouvelle immigration de travail (0,7 actif par migrant net, S42), le reste n’est pas créé
-            (PIB, coûts évités et capital correspondants en moins). Les emplois induits par le multiplicateur sont supposés pourvus sans contrainte, et la répartition des emplois entre métiers
-            est une hypothèse de travail non sourcée. Chaque migrant supplémentaire coûte 21 300 € par an (euros 2025, indexés sur le PIB tendanciel ; méthode de l’OCDE, S45 et S46) ; ses recettes passent déjà par les recettes sur le surcroît de PIB.
-            Régularisation : {fmtNombre(params.effectifRegularisation, 0)} personnes à partir de 2028, 61,9 % en emploi (S44) cotisant 55 % d’un cotisant moyen (S48), sans effet sur le PIB ni dépense nouvelle modélisée
-            (droits nouvellement ouverts non chiffrés faute de source).
-          </p>
-          <p>
-            Rachat d’Engie : {params.rachatEngie ? (
-              <>achat en 2028 de {fmtNombre(hv('coutRachatEngie'), 0)} Md€ de titres (hors prime de contrôle ; sources de marché secondaires, S28 et S29), qui augmente la dette sans toucher au déficit. Les dividendes d’Engie ne sont pas comptés et le modèle ne calcule aucune charge d’intérêts.</>
-            ) : (
-              <>non compté (case décochée dans les hypothèses avancées).</>
-            )}
-          </p>
-          <p>
-            Limites : pas d’effet « boule de neige » des intérêts sur la dette, pas d’usure du capital installé, recettes
-            tendancielles strictement proportionnelles au PIB, gratuité des premiers kWh non chiffrée, recettes d’exportation d’électricité, risque juridique vis-à-vis de l’Union européenne et indemnisation éventuelle des fournisseurs alternatifs non comptés (voir la méthodologie). Une conversion en dette perpétuelle ne réduit pas la dette au sens de Maastricht : la courbe
-            « hors stock BCE gelé » est un indicateur alternatif.
+            Intérêts, spreads OAT et stock BCE : refinancement au taux marginal OAT (maturité AFT {fmtNombre(hv('maturiteDetteAft'), 1)} ans, S55), prime de risque OAT symétrique calibrée sur Laubach (S56) et Borgy et al. (S57),
+            et amortissement linéaire nominal du stock Eurosystème (−60 Md€/an : 597,0 Md€ fin 2026 → {fmtMd(hv('stockBce2030'))} en 2030 → {fmtMd(t.programme[t.programme.length - 1].stockBce)} en {FIN}).
+            Rachat d’Engie ({fmtMd(hv('coutRachatEngie'))} en 2028) : {params.rachatEngie ? 'actif et portant intérêt au taux marginal OAT dès 2028 (demi-année à l’émission).' : 'désactivé.'}
           </p>
         </div>
       </Carte>

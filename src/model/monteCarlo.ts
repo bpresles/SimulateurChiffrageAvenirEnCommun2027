@@ -63,7 +63,7 @@ export interface ResultatMonteCarlo {
   investissement: Quantiles
   solde: Quantiles
   emplois: Quantiles
-  /** Somme des P10 individuels des filières (pour comparaison). */
+  /** Somme des P10 individuels des filières (à même part de prêts empruntée, pour comparaison). */
   sommeP10: number
   sommeP90: number
 }
@@ -94,8 +94,8 @@ export interface OptionsMonteCarlo {
 }
 
 /**
- * Monte-Carlo sur le seul volume d'investissement des filières. Les autres
- * paramètres sont fixés par les curseurs. Corrélation par facteur commun.
+ * Monte-Carlo sur le seul volume d'investissement des filières (5 000 tirages reproductibles).
+ * Les autres paramètres sont fixés par les curseurs. Corrélation par facteur commun.
  */
 export function monteCarlo(params: SimulationParams, opt: OptionsMonteCarlo = {}): ResultatMonteCarlo {
   const n = opt.n ?? hv('nTirages')
@@ -110,6 +110,9 @@ export function monteCarlo(params: SimulationParams, opt: OptionsMonteCarlo = {}
   const solde = new Float64Array(n)
   const emplois = new Float64Array(n)
   const vec = new Array<number>(filieres.length)
+  const x = options.corrections.fuiteFbcf ? Math.min(1, Math.max(0, params.partPretsUtilisesPct / 100)) : 1
+  const realisePour = (f: (typeof filieres)[number], inv: number) => inv - (1 - x) * (f.banqueP50 * (inv / f.p50))
+
   for (let t = 0; t < n; t++) {
     const zc = normale()
     for (let i = 0; i < filieres.length; i++) {
@@ -117,16 +120,17 @@ export function monteCarlo(params: SimulationParams, opt: OptionsMonteCarlo = {}
       vec[i] = splitNormale(f.p10, f.p50, f.p90, a * zc + b * normale())
     }
     const r = simuler(params, options, vec)
-    invest[t] = r.agregat.totalInvest
+    invest[t] = r.investRealise
     solde[t] = r.solde
-    emplois[t] = r.agregat.totalEmplois
+    emplois[t] = r.emploisRealises
   }
   return {
-    n, rho,
+    n,
+    rho,
     investissement: resumer(invest),
     solde: resumer(solde),
     emplois: resumer(emplois),
-    sommeP10: filieres.reduce((s, f) => s + f.p10, 0),
-    sommeP90: filieres.reduce((s, f) => s + f.p90, 0),
+    sommeP10: filieres.reduce((s, f) => s + realisePour(f, f.p10), 0),
+    sommeP90: filieres.reduce((s, f) => s + realisePour(f, f.p90), 0),
   }
 }

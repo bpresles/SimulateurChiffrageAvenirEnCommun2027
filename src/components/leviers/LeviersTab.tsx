@@ -11,7 +11,7 @@ function montantCompte(l: Levier, r: ResultatSimulation): string {
     case 'gelBce': return fmtMd(r.leviers.gelBce, { signe: true })
     case 'cades': return `${fmtMd(r.leviers.cadesComptee, { signe: true })} (brut : ${fmtMd(r.leviers.cadesBrute)})`
     case 'primaireBce': return `${fmtMd(r.leviers.primaire, { signe: true })} (friction de bonification restante : ${fmtMd(r.frictions.bonification)})`
-    case 'circuitTresor': return `${fmtMd(r.leviers.tresor, { signe: true })} (friction de spread : ${fmtMd(r.frictions.spread)})`
+    case 'circuitTresor': return `${fmtMd(r.leviers.tresor, { signe: true })} (spread OAT estimé : ${fmtMd(r.frictions.spread)})`
   }
 }
 

@@ -19,38 +19,43 @@ function Kpi({ titre, valeur, ton, children, statut }: { titre: string; valeur: 
 
 export function KpiCards({ modele }: { modele: Modele }) {
   const { resultat: r, trajectoires: t, mc, mcAJour } = modele
-  const anneeH = 2030
-  const pt = t.programme.find((p) => p.annee === anneeH)!
-  const tend = t.tendanciel.find((p) => p.annee === anneeH)!
-  const p2032 = t.programme.find((p) => p.annee === 2032)!
-  const t2032 = t.tendanciel.find((p) => p.annee === 2032)!
+  const p30 = t.programme.find((p) => p.annee === 2030)!
+  const t30 = t.tendanciel.find((p) => p.annee === 2030)!
+  const p32 = t.programme.find((p) => p.annee === 2032)!
+  const t32 = t.tendanciel.find((p) => p.annee === 2032)!
+  const p35 = t.programme.find((p) => p.annee === 2035)!
+  const t35 = t.tendanciel.find((p) => p.annee === 2035)!
   const interv = (a: number, b: number, d = 1) => `${fmtMd(a, { decimales: d, signe: true, unite: false })} à ${fmtMd(b, { decimales: d, signe: true })}`
   const stale = mcAJour ? '' : ' (mise à jour…)'
+  const estReduit = r.investRealise < r.agregat.totalInvest - 0.05
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
-      <Kpi titre={'Solde (année pleine)'} valeur={fmtMd(r.solde, { signe: true })} ton={r.solde >= 0 ? 'positif' : 'negatif'} statut="hypothese-modele">
-        <p>Variation du solde des APU vs trajectoire sans réforme, par an, en euros 2027.</p>
-        <p>Intervalle Monte-Carlo P10–P90 : <strong className="nombre text-ink">{interv(mc.solde.p10, mc.solde.p90)}</strong>{stale}</p>
+      <Kpi titre="Solde (année pleine)" valeur={fmtMd(r.solde, { signe: true })} ton={r.solde >= 0 ? 'positif' : 'negatif'} statut="hypothese-modele">
+        <p>Variation du solde APU consolidé (Maastricht / SEC 2010), euros 2027.</p>
+        <p>Monte-Carlo P10–P90 : <strong className="nombre text-ink">{interv(mc.solde.p10, mc.solde.p90)}</strong>{stale}</p>
         <p>
-          Déficit {anneeH} : <strong className="nombre text-ink">{fmtPct(pt.soldePct)}</strong> du PIB, contre{' '}
-          <span className="nombre">{fmtPct(tend.soldePct)}</span> en tendanciel (trajectoire en euros courants, effet du programme sur la croissance compris).
+          Solde 2030 : <strong className="nombre text-ink">{fmtPct(p30.soldePct)}</strong> (2035 : <strong className="nombre text-ink">{fmtPct(p35.soldePct)}</strong>, tendanciel <span className="nombre">{fmtPct(t30.soldePct)}</span>).
         </p>
       </Kpi>
-      <Kpi titre="Investissements" valeur={fmtMd(r.agregat.totalInvest)} statut="hypothese-non-sourcee">
-        <p>{fmtMd(r.agregat.totalEtat)} État + {fmtMd(r.agregat.totalBanque)} {LIBELLE_POLE}</p>
-        <p>Intervalle Monte-Carlo P10–P90 du total : <strong className="nombre text-ink">{fmtMd(mc.investissement.p10)} à {fmtMd(mc.investissement.p90)}</strong>{stale}</p>
+      <Kpi titre="Investissements réalisés" valeur={fmtMd(r.investRealise)} statut="hypothese-non-sourcee">
+        <p>
+          {fmtMd(r.agregat.totalEtat)} État + {fmtMd(r.banqueRealisee)} {LIBELLE_POLE}
+          {estReduit ? ` (sur ${fmtMd(r.agregat.totalInvest)} annoncés)` : ''}
+        </p>
+        <p>Monte-Carlo P10–P90 : <strong className="nombre text-ink">{fmtMd(mc.investissement.p10)} à {fmtMd(mc.investissement.p90)}</strong>{stale}</p>
       </Kpi>
       <Kpi titre="Retours des filières" valeur={fmtMd(r.retoursFilieres, { signe: true })} statut="hypothese-non-sourcee">
-        <p>Direct {fmtMd(r.roiDirectFilieres, { decimales: 0 })} · indirect {fmtMd(r.roiIndirect, { decimales: 0 })} · évités budgétaires {fmtMd(r.coutsEvites, { decimales: 0 })}</p>
-        <p>Taux d’autofinancement : <strong className="nombre text-ink">{fmtPct(r.autofinancementPct, 0)}</strong></p>
+        <p>Direct {fmtMd(r.roiDirectFilieres, { decimales: 0 })} · indirect {fmtMd(r.roiIndirect, { decimales: 0 })} · évités {fmtMd(r.coutsEvites, { decimales: 0 })}</p>
+        <p>Autofinancement : <strong className="nombre text-ink">{fmtPct(r.autofinancementPct, 0)}</strong> · fuite FBCF (32,3 %) : <span className="nombre">{fmtMd(-r.frictions.importations, { signe: true })}</span></p>
       </Kpi>
-      <Kpi titre="Leviers nets des frictions" valeur={fmtMd(r.leviersNets, { signe: true })} statut="hypothese-non-sourcee">
-        <p>Leviers comptés {fmtMd(r.leviers.total, { signe: true })} − frictions {fmtMd(r.frictions.total)}</p>
-        <p>BCE {fmtMd(r.leviers.gelBce, { decimales: 0 })} · CADES {fmtMd(r.leviers.cadesComptee, { decimales: 0 })} · primaire {fmtMd(r.leviers.primaire, { decimales: 1 })} · Trésor {fmtMd(r.leviers.tresor, { decimales: 1 })}</p>
+      <Kpi titre="Leviers et charge d’intérêts" valeur={fmtMd(r.leviersNets, { signe: true })} statut="hypothese-modele">
+        <p>Leviers {fmtMd(r.leviers.total, { signe: true })} − frictions {fmtMd(r.frictions.total)}</p>
+        <p>BCE {fmtMd(r.leviers.gelBce, { decimales: 1 })} · CADES {fmtMd(r.leviers.cadesComptee, { decimales: 0 })} · prim. {fmtMd(r.leviers.primaire, { decimales: 1 })} · Trésor {fmtMd(r.leviers.tresor, { decimales: 1 })}</p>
+        <p>Intérêts 2035 : <strong className="nombre text-ink">{fmtMd(p35.chargeInterets)}</strong> (OAT <span className="nombre">{fmtPct(p35.tauxOatPct, 2)}</span>)</p>
       </Kpi>
-      <Kpi titre="Emplois et dette/PIB 2032" valeur={fmtEmplois(r.agregat.totalEmplois, true)} statut="hypothese-non-sourcee">
-        <p>Emplois : hypothèse non sourcée.</p>
-        <p>Dette/PIB 2032 : <strong className="nombre text-ink">{fmtPct(p2032.dettePct)}</strong> (tendanciel <span className="nombre">{fmtPct(t2032.dettePct)}</span>) — projection simplifiée.</p>
+      <Kpi titre="Dette/PIB 2035 & emplois" valeur={fmtPct(p35.dettePct)} statut="hypothese-modele">
+        <p>Tendanciel 2035 : <span className="nombre">{fmtPct(t35.dettePct)}</span> · 2032 : <strong className="nombre text-ink">{fmtPct(p32.dettePct)}</strong> (tend. <span className="nombre">{fmtPct(t32.dettePct)}</span>)</p>
+        <p>Emplois filières (AP) : <strong className="nombre text-ink">{fmtEmplois(r.emploisRealises, true)}</strong> · BIT 2035 : <span className="nombre">{fmtPct(p35.tauxChomagePct)}</span></p>
       </Kpi>
     </div>
   )

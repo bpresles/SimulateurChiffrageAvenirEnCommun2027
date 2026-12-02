@@ -108,7 +108,7 @@ export function FilieresTab({ params, modele }: { params: SimulationParams; mode
         <p className="mb-3 max-w-4xl text-sm text-ink-soft">
           {fmtNombre(mc.n, 0)} tirages reproductibles (graine fixe). Chaque filière suit une loi split-normale calée exactement sur ses P10, P50 et P90, avec une
           corrélation par facteur commun (ρ = {fmtNombre(mc.rho, 2)}, hypothèse de modélisation réglable dans le simulateur). <strong>Le Monte-Carlo ne porte que sur le
-          volume d’investissement des filières</strong> ; tous les autres paramètres restent fixés par les curseurs du simulateur
+          volume d’investissement des filières</strong> (avec {fmtNombre(params.partPretsUtilisesPct, 0)} % des prêts du pôle bancaire empruntés) ; tous les autres paramètres restent fixés par les curseurs du simulateur
           (année pleine).{!mcAJour && ' Mise à jour en cours…'}
         </p>
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">

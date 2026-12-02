@@ -3,21 +3,63 @@ import { agregerFilieres } from './filieres'
 import type { CleCorrection, ModelOptions, ResultatSimulation, SimulationParams } from './types'
 
 export const OPTIONS_PAR_DEFAUT: ModelOptions = {
-  corrections: { bonification: true, cades: true, coutsEvites: true, effetRecessif: true },
+  corrections: {
+    bonification: true,
+    cades: true,
+    coutsEvites: true,
+    effetRecessif: true,
+    spreadDynamique: true,
+    fuiteFbcf: true,
+  },
 }
 
-/** Comportement du modèle d'origine : aucune correction. */
+/** Comportement du modèle d'origine (Gemini) : aucune correction. */
 export const OPTIONS_ORIGINE: ModelOptions = {
-  corrections: { bonification: false, cades: false, coutsEvites: false, effetRecessif: false },
+  corrections: {
+    bonification: false,
+    cades: false,
+    coutsEvites: false,
+    effetRecessif: false,
+    spreadDynamique: false,
+    fuiteFbcf: false,
+  },
   tauxBonification: hv('tauxBonification'),
 }
 
-export const CLES_CORRECTIONS: CleCorrection[] = ['bonification', 'cades', 'coutsEvites', 'effetRecessif']
+export const CLES_CORRECTIONS: CleCorrection[] = [
+  'bonification',
+  'cades',
+  'coutsEvites',
+  'effetRecessif',
+  'spreadDynamique',
+  'fuiteFbcf',
+]
 
 /**
- * Moteur de simulation. Unités : Md€/an. Le solde est la variation du solde
- * des APU consolidé par rapport à la trajectoire sans réforme.
- * Aucun arrondi intermédiaire.
+ * Ratio du contenu domestique de la FBCF (32,3 % importé, Insee T13, S37) rapporté à celui de
+ * la demande finale totale (22,0 % importé, Banque de France, S18) : (1 − 0,323) ÷ (1 − 0,220) ≈ 0,868.
+ */
+export const FACTEUR_FBCF_IMPORT =
+  (1 - hv('partImporteeFbcf') / 100) / (1 - hv('partImporteeDemande') / 100)
+
+/** PIB tendanciel nominal de référence en 2030 (année pleine), utilisé pour normaliser le spread statique. */
+const PIB_2030_REF =
+  hv('pib2025') *
+  (1 + hv('croissance2026') / 100) *
+  (1 + hv('deflateur2026') / 100) *
+  (1 + hv('croissance2027') / 100) *
+  (1 + hv('deflateur2027') / 100) *
+  (1 + hv('croissance2028') / 100) *
+  (1 + hv('deflateur2028') / 100) *
+  (1 + hv('croissance2029') / 100) *
+  (1 + hv('inflation') / 100) *
+  (1 + hv('croissanceLongTerme') / 100) *
+  (1 + hv('inflation') / 100)
+
+/**
+ * Moteur de simulation statique (An 1 ou année pleine, référence 2030).
+ * Unités : Md€/an (euros 2027). Le solde est la variation du solde des APU consolidé
+ * par rapport à la trajectoire sans réforme. Aucun arrondi intermédiaire.
  */
 export function simuler(
   params: SimulationParams,
@@ -33,7 +75,16 @@ export function simuler(
   const agregat = agregerFilieres(params.percentile, mult, investissements, options.filieres)
   const roiScale = AP ? 1 : hv('roiScaleAn1')
 
-  // Dépenses
+  // Part des prêts du pôle public bancaire effectivement empruntée (appliquée dans le modèle corrigé).
+  const x = c.fuiteFbcf ? Math.min(1, Math.max(0, pct(params.partPretsUtilisesPct))) : 1
+  const realise = (d: (typeof agregat.details)[number]) => d.invest - (1 - x) * d.banque
+  const ratioReal = (d: (typeof agregat.details)[number]) => (d.invest > 0 ? realise(d) / d.invest : 1)
+
+  const investRealise = agregat.details.reduce((s, d) => s + realise(d), 0)
+  const banqueRealisee = agregat.totalBanque * x
+  const emploisRealises = agregat.details.reduce((s, d) => s + d.emplois * ratioReal(d), 0)
+
+  // Dépenses (les subventions de l'État restent dépensées même si tous les prêts ne sont pas empruntés).
   const ajoutEtat = AP ? Math.max(0, agregat.totalEtat - hv('ecologieAn1')) : 0
   const sociales = AP ? hv('depensesSocialesAP') : 0
   const depenses = {
@@ -49,13 +100,13 @@ export function simuler(
   const el = hv('recettesAPElasticiteBase')
   const recettesAP = AP ? recettesAPNominal * (el + (1 - el) * pct(params.recouvrementPct)) : 0
 
-  // Retours
+  // Retours (mis à l'échelle de l'investissement réalisé)
   const retoursCourants =
     params.retoursCourantsBase * (AP ? 1 : hv('retoursCourantsAn1Ratio')) * ratioMult
-  const roiDirectFilieres = agregat.totalDirect * roiScale
+  const roiDirectFilieres = agregat.details.reduce((s, d) => s + d.direct * ratioReal(d), 0) * roiScale
   const roiDirect = roiDirectFilieres + retoursCourants
-  const roiIndirect = agregat.totalIndirect * roiScale
-  const coutsEvitesBruts = agregat.totalEvites * roiScale
+  const roiIndirect = agregat.details.reduce((s, d) => s + d.indirect * ratioReal(d), 0) * roiScale
+  const coutsEvitesBruts = agregat.details.reduce((s, d) => s + d.evites * ratioReal(d), 0) * roiScale
   const coutsEvites = coutsEvitesBruts * (c.coutsEvites ? pct(params.partBudgetaireCoutsEvitesPct) : 1)
 
   // Effet récessif des prélèvements nouveaux
@@ -64,32 +115,81 @@ export function simuler(
     ? -(params.multiplicateurPrelevements * basePrelevements * hv('tauxRetourFiscalPib'))
     : 0
 
-  // Leviers
+  // Leviers (gel BCE calé sur le stock amorti linéairement en 2030 ; CADES neutre par défaut en consolidé ;
+  // séparation explicite Paliers B et D sur BCE hors gel et circuit du Trésor).
   const gelBce = AP ? (options.gelBceBrut ?? hv('gelBce')) * pct(params.gelBcePct) : 0
   const cadesBrute = AP ? hv('cades') * pct(params.cadesPct) : 0
   const cadesComptee = c.cades ? (params.cadesCompteDansSolde ? cadesBrute : 0) : cadesBrute
-  const primaire =
-    (c.bonification ? hv('primaireBceCorrige') : hv('primaireBceGemini')) *
-    pct(params.primaireBcePct) *
-    (AP ? 1 : hv('leviersAn1Ratio'))
-  const tresor = hv('tresor') * pct(params.circuitTresorPct) * (AP ? 1 : hv('leviersAn1Ratio'))
+  const echelleLevier = AP ? 1 : hv('leviersAn1Ratio')
+  const primairePalierD =
+    (c.bonification ? hv('primaireBcePalierD') : hv('primaireBceGemini')) * pct(params.primaireBcePct) * echelleLevier
+  const secondairePalierB = c.bonification
+    ? hv('secondaireBcePalierB') * pct(params.bceSecondairePct) * echelleLevier
+    : 0
+  const primaire = primairePalierD + secondairePalierB
+  const flechagePalierB = c.spreadDynamique
+    ? hv('tresorFlechagePalierB') * pct(params.flechageEpargnePct) * echelleLevier
+    : 0
+  const planchersPalierD =
+    (c.spreadDynamique ? hv('tresorPlanchersPalierD') : hv('tresor')) * pct(params.circuitTresorPct) * echelleLevier
+  const tresor = flechagePalierB + planchersPalierD
   const leviersTotal = gelBce + cadesComptee + primaire + tresor
 
-  // Frictions
-  const importations = Math.max(hv('fuiteImportMin'), (hv('fuiteImportSeuil') - mult) * hv('fuiteImportPente'))
+  // Frictions : fuite FBCF (Insee T13 32,3 % vs 22,0 %) et bonification
+  const importationsOrigine = Math.max(hv('fuiteImportMin'), (hv('fuiteImportSeuil') - mult) * hv('fuiteImportPente'))
+  const importations = c.fuiteFbcf
+    ? investRealise * roiScale * mult * (1 - FACTEUR_FBCF_IMPORT) * hv('tauxRetourFiscalPib')
+    : AP
+      ? importationsOrigine
+      : importationsOrigine * hv('fuiteImportAn1Ratio')
+
   const tauxBonif = options.tauxBonification ?? pct(params.tauxBonificationPct)
   const echelleBonif = c.bonification ? roiScale : 1
-  const bonificationSansLevier = agregat.totalBanque * tauxBonif * echelleBonif
+  const bonificationSansLevier = banqueRealisee * tauxBonif * echelleBonif
   const bonification = bonificationSansLevier * (1 - pct(params.primaireBcePct))
-  const spread = AP ? (1 - pct(params.circuitTresorPct)) * hv('risqueSpread') : 0
-  const frictionsTotal = AP
-    ? bonification + spread + importations
-    : importations * hv('fuiteImportAn1Ratio') + (c.bonification ? bonification : 0)
+  const bonifComptee = AP || c.bonification ? bonification : 0
+
+  // Spread OAT souverain symétrique (remplace le forfait linéaire ad hoc de 11 Md€ par Laubach 2009 / Borgy et al. 2011)
+  let spreadOatPts = 0
+  let spread = 0
+  if (c.spreadDynamique) {
+    if (AP) {
+      const soldeAvantSpread =
+        recettesAn1 + recettesAP - depenses.total +
+        roiDirect + roiIndirect + coutsEvites + effetRecessif +
+        leviersTotal - bonifComptee - importations
+      const deltaDefPct = (-soldeAvantSpread / PIB_2030_REF) * 100
+      const sDef = hv('spreadParPointDeficit') * deltaDefPct
+      const sChocBudg = Math.min(
+        hv('plafondChocDeficitPrimaire'),
+        hv('penteChocDeficitPrimaire') * Math.max(0, deltaDefPct - hv('seuilChocDeficitPrimaire')),
+      )
+      const conflitUe = params.gelBcePct === 0 && params.primaireBcePct === 0 && params.circuitTresorPct === 0
+      const defEstimePct = 5.7 + deltaDefPct
+      const ratioConflit = Math.min(
+        1,
+        Math.max(
+          hv('plancherRatioConflit'),
+          (defEstimePct - hv('seuilBasDeficitConflit')) / (hv('seuilHautDeficitConflit') - hv('seuilBasDeficitConflit')),
+        ),
+      )
+      const sConflitUe = conflitUe ? hv('spreadConflitUe') * ratioConflit : 0
+      const sBrut = Math.min(hv('spreadMax'), Math.max(hv('spreadMin'), sDef + sChocBudg + sConflitUe))
+      const partMarchePrive = 1 - (1 - hv('partMarchePriveTresorComplet')) * pct(params.circuitTresorPct)
+      spreadOatPts = params.sensibiliteSpread === 0 ? 0 : params.sensibiliteSpread * sBrut * partMarchePrive + 0
+      const detteExposee2030 = (4 / hv('maturiteDetteAft')) * hv('dette2026')
+      spread = Math.max(0, (spreadOatPts / 100) * detteExposee2030)
+    }
+  } else {
+    spread = AP ? (1 - pct(params.circuitTresorPct)) * hv('risqueSpread') : 0
+  }
+
+  const frictionsTotal = bonifComptee + spread + importations
   const frictions = {
-    bonification: AP || c.bonification ? bonification : 0,
+    bonification: bonifComptee,
     bonificationSansLevier,
     spread,
-    importations: AP ? importations : importations * hv('fuiteImportAn1Ratio'),
+    importations,
     total: frictionsTotal,
   }
 
@@ -99,12 +199,16 @@ export function simuler(
     leviersTotal - frictionsTotal
 
   const retoursFilieres = roiDirectFilieres + roiIndirect + coutsEvites
-  const autofinancementPct = (retoursFilieres / (agregat.totalInvest * roiScale)) * 100
+  const baseInvest = investRealise * roiScale
+  const autofinancementPct = baseInvest > 0 ? (retoursFilieres / baseInvest) * 100 : 0
 
   return {
     horizon: params.horizon,
     roiScale,
     agregat,
+    investRealise,
+    banqueRealisee,
+    emploisRealises,
     depenses,
     recettesAn1,
     recettesAP,
@@ -117,8 +221,20 @@ export function simuler(
     coutsEvites,
     basePrelevements,
     effetRecessif,
-    leviers: { gelBce, cadesBrute, cadesComptee, primaire, tresor, total: leviersTotal },
+    leviers: {
+      gelBce,
+      cadesBrute,
+      cadesComptee,
+      primaire,
+      primairePalierD,
+      secondairePalierB,
+      tresor,
+      flechagePalierB,
+      planchersPalierD,
+      total: leviersTotal,
+    },
     frictions,
+    spreadOatPts,
     leviersNets: leviersTotal - frictionsTotal,
     retoursFilieres,
     autofinancementPct,
@@ -146,10 +262,15 @@ export function impactCorrections(
   const soldeOrigine = simuler(params, origine).solde
   return CLES_CORRECTIONS.map((cle) => {
     if (cle === 'cades') {
-      // Impact qu'aurait l'exclusion de la CADES du solde, quelle que soit la valeur actuelle de l'option.
+      // Impact de l'exclusion de la CADES du solde consolidé (SEC 2010 / Maastricht).
       const compte = simuler({ ...params, cadesCompteDansSolde: true }, options).solde
       const exclu = simuler({ ...params, cadesCompteDansSolde: false }, options).solde
-      return { cle, marginal: exclu - compte, isole: exclu - compte, active: options.corrections.cades && !params.cadesCompteDansSolde }
+      return {
+        cle,
+        marginal: exclu - compte,
+        isole: exclu - compte,
+        active: options.corrections.cades && !params.cadesCompteDansSolde,
+      }
     }
     const sans: ModelOptions = { ...options, corrections: { ...options.corrections, [cle]: false } }
     const seule: ModelOptions = { ...origine, corrections: { ...OPTIONS_ORIGINE.corrections, [cle]: true } }

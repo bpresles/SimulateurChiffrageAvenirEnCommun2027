@@ -58,18 +58,18 @@ export const LEVIERS: Levier[] = [
     mecanisme:
       'Selon le programme (S1, S6), la BCE serait invitée à annuler ou transformer en dettes perpétuelles à taux nul la part de dette publique française qu’elle détient, et l’émission d’OATi (titres indexés sur l’inflation) prendrait fin. La fin des OATi porte sur les nouvelles émissions : le gain est progressif. L’économie porte sur les intérêts versés.',
     decomposition: [
-      { libelle: 'Intérêts économisés sur les titres détenus par l’Eurosystème (597,0 Md€ au 31/10/2026, S8 + S9, × taux implicite : hypothèse non sourcée)', montant: HYPOTHESES.gelBceInterets.valeur },
-      { libelle: 'Fin des OATi (nouvelles émissions ; hypothèse non sourcée)', montant: HYPOTHESES.gelBceOati.valeur },
-      { libelle: 'Effet sur le ratio dette/PIB comptable en cas d’extinction du stock', montant: null, texte: 'Voir remarque sur la dette au sens de Maastricht.' },
+      { libelle: 'Intérêts économisés sur le stock Eurosystème amorti en 2030 (~357,0 Md€ sur 597,0 Md€ fin 2026, S8 + S9, nominal non indexé)', montant: HYPOTHESES.gelBceInterets.valeur },
+      { libelle: 'Fin des OATi (part amortie sur le plafond nominal 2030 ; hypothèse non sourcée)', montant: HYPOTHESES.gelBce.valeur - HYPOTHESES.gelBceInterets.valeur },
+      { libelle: 'Effet sur le ratio dette/PIB comptable en cas d’extinction du stock', montant: null, texte: 'Voir remarque sur la dette au sens de Maastricht (indicateur hors stock BCE amorti).' },
     ],
     limites: [
-      'Le stock baisse chaque année (titres échus non réinvestis) : le gain d’un gel diminue donc avec le temps, ce que le modèle « année pleine » ne représente pas.',
+      'Le stock décroît linéairement chaque année en euros nominaux au rythme des tombées non réinvesties (S_t = max(0 ; 597 − 60 × (t − 2026)), repère −66,1 Md€ en 10 mois en 2026) : dans la trajectoire 2026-2035, le gain du gel reflète exactement le stock encore détenu (~357,0 Md€ en 2030, ~237,0 Md€ en 2032, ~57,0 Md€ en 2035), sans indexation sur l’inflation.',
       'Hypothèse du modèle (non présente dans les sources S1, S4, S6) : les réserves bancaires créées par les rachats de la BCE sont converties en réserves obligatoires non rémunérées. La Banque de France cesse à la fois de percevoir les intérêts des titres gelés et de rémunérer ces réserves : l’opération est neutre pour elle et l’État conserve le gain brut. Le coût est supporté par les banques, qui perdent cette rémunération. Décision relevant de la BCE.',
     ],
     cadreJuridique:
-      'Nécessite une décision de la BCE. Selon le programme (S1), pas de révision des traités nécessaire. Une conversion en dette perpétuelle ne réduit pas la dette au sens de Maastricht.',
-    badgeJuridique: { texte: 'Nécessite une décision de la BCE. Selon le programme (S1), pas de révision des traités nécessaire.', ton: 'bce' },
-    comptageMoteur: 'Compté intégralement (gain brut calculé d’environ 18,2 Md€ × part activée) en année pleine uniquement, comme gain d’intérêts sur le solde. Le gain brut est recalé au prorata du stock détenu (597,0 Md€ au 31/10/2026) ; le modèle d’origine retenait 22 Md€. Aucune autre correction appliquée.',
+      'Palier D (révision des traités UE / décision BCE) : 0 % strict dans le Scénario médian (à traités constants), 100 % en Rupture / Révision des traités et en Programme à 100 %. Une conversion en dette perpétuelle ne réduit pas la dette au sens de Maastricht.',
+    badgeJuridique: { texte: 'Palier D : décision BCE / rupture traités (0 % en Médian)', ton: 'bce' },
+    comptageMoteur: 'Compté sur le stock BCE amorti linéairement en nominal (~10,7 Md€ bruts en 2030, contre 18,0 Md€ à stock plein fin 2026 et 22 Md€ dans le modèle d’origine), et décroissant chaque année (~7,1 Md€ en 2032, ~1,7 Md€ en 2035).',
     comptageOrigine: 'Identique.',
     ordresGrandeur: [
       { libelle: 'Titres publics français détenus par l’Eurosystème', valeur: '597,0 Md€ au 31/10/2026 (PSPP 359,5 + PEPP 237,5), contre 663,1 Md€ au 31/12/2025', refs: ['S8', 'S9'] },
@@ -87,14 +87,15 @@ export const LEVIERS: Levier[] = [
       'Selon le programme (S6), il s’agit de proposer la modification du TFUE et du statut de la BCE pour lui permettre d’acheter de la dette publique sans passer par les banques privées, en mettant notamment en place une autorisation de découvert des États. Selon S4, le pôle public bancaire se refinancerait auprès de la BCE « comme le font toutes les banques dans le cadre des traités ». Hypothèse du modèle (non sourcée) : ce canal fournirait un financement à 0 % de la transition écologique et du pôle, de sorte que le pôle prêterait à 0 % sans bonification de l’État.',
     decomposition: [
       { libelle: 'Suppression du coût de bonification des prêts du pôle (friction évitée selon le taux réglé ; 0 % par défaut, S4)', montant: null, dynamique: 'bonification' },
-      { libelle: 'Financement à 0 % des investissements publics (hypothèse du modèle, non sourcée)', montant: 6.5 },
+      { libelle: 'Achat direct BCE sur le marché primaire à 0 % (Palier D, art. 123 TFUE ; 0 % en Médian)', montant: 5.5 },
+      { libelle: 'Soutien BCE sur le marché secondaire / TPI (Palier B ; 15 % en Médian)', montant: 1.0 },
       { libelle: 'Escompte à taux zéro pour les TPE-PME par le pôle public bancaire (S6)', montant: null, texte: 'Mesure du programme, non chiffrée.' },
     ],
     cadreJuridique:
-      'Le financement monétaire direct des États est interdit par l’article 123 TFUE. Le programme (S6) propose de modifier le TFUE et le statut de la BCE pour lui permettre d’acheter de la dette publique sans passer par les banques privées, avec une autorisation de découvert des États.',
-    badgeJuridique: { texte: 'Nécessite une modification du TFUE et des statuts de la BCE, proposée par le programme (S6).', ton: 'bce' },
+      'Palier D (5,5 Md€) : achat primaire interdit par l’art. 123 TFUE (0 % strict en Scénario médian, 100 % en Rupture et Programme à 100 %). Palier B (1,0 Md€) : soutien BCE sur le marché secondaire (15 % en Médian, 100 % en Rupture et Programme à 100 %).',
+    badgeJuridique: { texte: 'Palier D (5,5 Md€ art. 123) + Palier B (1,0 Md€ secondaire)', ton: 'bce' },
     comptageMoteur:
-      'Seuls les 6,5 Md€ de financement à 0 % sont comptés en gain. La bonification est une friction du modèle, calculée au taux réglé en hypothèses avancées (0 % par défaut : le programme affirme l’équilibre financier du pôle, S4). Si ce taux est positif, passer de 0 à 100 % du levier supprime cette friction ; la compter aussi comme gain serait un double compte.',
+      'Les 6,5 Md€ sont ventilés entre achat primaire Palier D (5,5 Md€, 0 % en Médian) et soutien secondaire Palier B (1,0 Md€, 15 % en Médian), soit 0,15 Md€ en Médian et 6,5 Md€ en Rupture / Programme à 100 %. La bonification reste une friction évitée, jamais un double gain.',
     comptageOrigine: '14,5 Md€ comptés en gain, et la bonification également comptée en friction quand le levier est partiel.',
     ordresGrandeur: [
       { libelle: 'Taux de refinancement via les spécialistes en valeurs du Trésor (SVT)', valeur: '3,1 à 3,5 % (hypothèse du modèle, à vérifier)' },
@@ -108,15 +109,15 @@ export const LEVIERS: Levier[] = [
     mecanisme:
       'Selon le programme, il s’agit de « réinstaurer un circuit du Trésor pour sortir la dette publique de la main des marchés financiers » (S6), dans une « version modernisée en s’appuyant sur le pôle public bancaire et les acteurs financiers qui opèrent en France » (S1). Hypothèses du modèle (non sourcées) : planchers obligatoires de bons du Trésor pour les banques et orientation d’une part de l’assurance-vie vers des titres publics.',
     decomposition: [
-      { libelle: 'Planchers obligatoires d’effets publics (hypothèse du modèle, non sourcée)', montant: 5.5 },
-      { libelle: 'Orientation d’une part de l’assurance-vie (hypothèse du modèle, non sourcée)', montant: 3.0 },
+      { libelle: 'Planchers obligatoires d’effets publics (Palier D, art. 63 TFUE ; 0 % en Médian)', montant: 5.0 },
+      { libelle: 'Fléchage incitatif de l’épargne et de l’assurance-vie vers les OAT (Palier B ; 20 % en Médian)', montant: 3.5 },
       { libelle: 'Centralisation accrue du Livret A', montant: null, texte: 'Ressource du pôle public bancaire (S4), non comptée comme gain budgétaire.' },
-      { libelle: 'Neutralisation de la prime de risque obligataire (hypothèse du modèle)', montant: null, texte: 'Représentée par la friction de spread (11 Md€ sans le levier).' },
+      { libelle: 'Atténuation symétrique des spreads OAT (partMarchePrive = 0,60)', montant: null, texte: 'Sous planchers obligatoires complets (100 % Palier D), 60 % de la dette reste exposée aux marchés privés (détention non-résidente ~53 %, BdF) : atténuation symétrique de 40 % des spreads positifs et négatifs.' },
     ],
     cadreJuridique:
-      'Largement de niveau national (réglementation bancaire et épargne réglementée), mais soumis au droit européen sur la libre circulation des capitaux et à la supervision prudentielle. Validation juridique requise.',
-    badgeJuridique: { texte: 'Mesure du programme (S6)', ton: 'programme' },
-    comptageMoteur: 'Gain de 8,5 Md€ × part activée (moitié en An 1) ; sans le levier, une friction de spread de 11 Md€ × (1 − part activée) est comptée en année pleine.',
+      'Palier B (3,5 Md€) : fléchage incitatif compatible art. 63 TFUE et Bâle III / CRD-CRR retenu à 20 % en Scénario médian (0,70 Md€). Palier D (5,0 Md€) : planchers obligatoires contraires à l’art. 63 TFUE (0 % strict en Médian, 100 % en Rupture et Programme à 100 %).',
+    badgeJuridique: { texte: 'Palier B (3,5 Md€ à 20 %) + Palier D (5,0 Md€ à 0 % en Médian)', ton: 'programme' },
+    comptageMoteur: 'Ventilé entre fléchage incitatif Palier B (3,5 Md€ × part activée) et planchers obligatoires Palier D (5,0 Md€ × part activée, moitié en An 1). Le forfait linéaire ad hoc de 11 Md€ du modèle d’origine est remplacé par la prime de risque OAT symétrique (Laubach S56, Borgy et al. S57) intégrée à la charge d’intérêts, sans double compte.',
     comptageOrigine: 'Identique.',
     ordresGrandeur: [
       { libelle: 'Épargne des ménages', valeur: '6 600 Md€ selon S1 (6 500 Md€ selon S4)', refs: ['S1', 'S4'] },
@@ -133,9 +134,9 @@ export const LEVIERS: Levier[] = [
     ],
     cadreJuridique:
       'Relève de la loi organique relative aux lois de financement de la Sécurité sociale, votée par le Parlement.',
-    badgeJuridique: { texte: 'Mesure du programme (S6)', ton: 'programme' },
+    badgeJuridique: { texte: 'Transfert interne APU : 0 Md€ en solde consolidé (SEC 2010)', ton: 'programme' },
     comptageMoteur:
-      'Par défaut, la réaffectation (19 Md€ × part activée) est comptée dans le solde, comme le chiffre le programme (S6). En lecture APU consolidée, la CRDS est déjà une recette de la trajectoire de base : la réaffecter n’ajoute pas de recette publique mais arrête l’amortissement de la dette, c’est un gain pour la Sécurité sociale. Décocher l’option « Compter la réaffectation CADES » applique cette lecture (0 dans le solde).',
+      'Désactivé par défaut (0 Md€ dans le solde consolidé APU) dans les 3 préréglages : la CRDS figure déjà dans les 52,2 % de recettes publiques de base (norme SEC 2010 / Maastricht). Sa réaffectation améliore le compte de la Sécurité sociale mais reste neutre sur le déficit consolidé des administrations publiques. L’option manuelle reste accessible en lecture pédagogique avec avertissement explicite « Hors norme Maastricht / double compte consolidé ».',
     comptageOrigine: '19 Md€ comptés comme gain du solde public consolidé.',
     ordresGrandeur: [
       { libelle: 'Montant que la CADES prélève sur la Sécurité sociale', valeur: '19 Md€/an', refs: ['S6'] },
