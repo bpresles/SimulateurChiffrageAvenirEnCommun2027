@@ -1,13 +1,17 @@
 import { describe, expect, it } from 'bun:test'
+import { DEPENSES_ANNEE_PLEINE, RECETTES_ANNEE_PLEINE } from '../data/anneePleine'
 import { DEPENSES_AN1, RECETTES_AN1, sommeLignes } from '../data/budgetAn1'
 import { FILIERES } from '../data/filieres'
 import { HYPOTHESES, hv } from '../data/hypotheses'
+import { GROUPES_METIERS, REPARTITION_FILIERES } from '../data/metiers'
 import { SCENARIOS, type CleScenario } from '../data/scenarios'
+import { SOURCES } from '../data/sources'
 import { FILIERES_GEMINI } from './fixtures/filieresGemini'
 import { SCENARIOS_GEMINI } from './fixtures/scenariosGemini'
 import { agregerFilieres } from './filieres'
 import { interpPercentile } from './percentile'
 import { FACTEUR_FBCF_IMPORT, OPTIONS_ORIGINE, OPTIONS_PAR_DEFAUT, impactCorrections, simuler } from './simulate'
+import { pibTendanciel } from './trajectoire'
 
 type Liste = typeof FILIERES
 const somme = (l: Liste, f: (x: Liste[number]) => number) => l.reduce((s, x) => s + f(x), 0)
@@ -29,28 +33,48 @@ describe('données officielles du cadrage An 1 (S1)', () => {
   it('le quotient conjugal n’est pas une ligne chiffrée', () => {
     expect(RECETTES_AN1.flatMap((p) => p.lignes).some((l) => /quotient/i.test(l.libelle))).toBe(false)
   })
+  it('année pleine et fourchettes An 1 : sommes 85 et 71 Md€, fourchettes sourcées dans SOURCES', () => {
+    expect(DEPENSES_ANNEE_PLEINE.reduce((s, l) => s + l.montant, 0)).toBeCloseTo(HYPOTHESES.depensesSocialesAP.valeur, 9)
+    expect(HYPOTHESES.depensesSocialesAP.valeur).toBe(85)
+    expect(RECETTES_ANNEE_PLEINE.reduce((s, l) => s + l.montant, 0)).toBeCloseTo(HYPOTHESES.recettesAP.valeur, 9)
+    expect(HYPOTHESES.recettesAP.valeur).toBe(71)
+    expect(HYPOTHESES.basePrelevementsAP.valeur).toBeCloseTo((71 - 23) / 71, 9)
+    for (const pole of RECETTES_AN1) {
+      for (const ligne of pole.lignes) {
+        expect(ligne.statutFourchette).toBe('hypothese-modele')
+        expect(ligne.refsFourchette?.length).toBeGreaterThan(0)
+        for (const ref of ligne.refsFourchette ?? []) expect(SOURCES[ref]).toBeDefined()
+      }
+    }
+  })
 })
 
 describe('données des filières', () => {
-  it('livrets BTP (S2) et automobile (S3)', () => {
+  it('livrets BTP (S2), automobile (S3) et textile (S85)', () => {
     expect(sommeAxes('btp', 'etat')).toBeCloseTo(12.06, 9)
     expect(sommeAxes('btp', 'banque')).toBeCloseTo(36.4, 9)
     expect(sommeAxes('auto', 'etat')).toBeCloseTo(1.37, 9)
     expect(sommeAxes('auto', 'banque')).toBeCloseTo(3.1, 9)
-    const btp = FILIERES[0], auto = FILIERES[1]
+    expect(sommeAxes('textile', 'etat')).toBeCloseTo(0.24, 9)
+    expect(sommeAxes('textile', 'banque')).toBeCloseTo(0.45, 9)
+    const btp = FILIERES[0], auto = FILIERES[1], textile = FILIERES[2]
     expect(btp.p50).toBeCloseTo(48.46, 9)
     expect(btp.etatP50 + btp.banqueP50).toBeCloseTo(btp.p50, 9)
     expect(auto.p50).toBeCloseTo(4.47, 9)
     expect(auto.etatP50 + auto.banqueP50).toBeCloseTo(auto.p50, 9)
+    expect(textile.p50).toBeCloseTo(0.69, 9)
+    expect(textile.etatP50 + textile.banqueP50).toBeCloseTo(textile.p50, 9)
     expect(btp.emploisP50).toBe(300000)
     expect(auto.emploisP50).toBe(40000)
+    expect(textile.emploisP50).toBe(55000)
+    expect(textile.coutsEvitesP50).toBe(0)
   })
   it('les sommes correspondent aux totaux attendus', () => {
-    expect(somme(FILIERES, (f) => f.p50)).toBeCloseTo(119.68, 6)
-    expect(somme(FILIERES, (f) => f.etatP50)).toBeCloseTo(18.68, 6)
-    expect(somme(FILIERES, (f) => f.banqueP50)).toBeCloseTo(101.0, 6)
-    expect(somme(FILIERES, (f) => f.p10)).toBeCloseTo(86.7, 6)
-    expect(somme(FILIERES, (f) => f.p90)).toBeCloseTo(148.0, 6)
+    expect(somme(FILIERES, (f) => f.p50)).toBeCloseTo(120.37, 6)
+    expect(somme(FILIERES, (f) => f.etatP50)).toBeCloseTo(18.92, 6)
+    expect(somme(FILIERES, (f) => f.banqueP50)).toBeCloseTo(101.45, 6)
+    expect(somme(FILIERES, (f) => f.p10)).toBeCloseTo(87.2, 6)
+    expect(somme(FILIERES, (f) => f.p90)).toBeCloseTo(148.85, 6)
   })
   it('les sommes du jeu Gemini d’origine sont inchangées', () => {
     expect(somme(FILIERES_GEMINI, (f) => f.p50)).toBeCloseTo(118.52, 6)
@@ -63,8 +87,30 @@ describe('données des filières', () => {
       expect(interpPercentile(f.p10, f.p50, f.p90, 50)).toBe(f.p50)
       expect(interpPercentile(f.p10, f.p50, f.p90, 90)).toBe(f.p90)
     }
-    expect(agregerFilieres(10, 1.45).totalInvest).toBeCloseTo(86.7, 6)
-    expect(agregerFilieres(90, 1.45).totalInvest).toBeCloseTo(148.0, 6)
+    expect(agregerFilieres(10, 1.45).totalInvest).toBeCloseTo(87.2, 6)
+    expect(agregerFilieres(90, 1.45).totalInvest).toBeCloseTo(148.85, 6)
+  })
+  it('cohérence des références SOURCES et répartition métiers ROME (11 filières, 18 groupes)', () => {
+    expect(FILIERES).toHaveLength(11)
+    expect(GROUPES_METIERS).toHaveLength(18)
+    for (const f of FILIERES) {
+      for (const ref of f.refs ?? []) expect(SOURCES[ref]).toBeDefined()
+    }
+    for (const ligne of [
+      ...DEPENSES_AN1.flatMap((p) => p.lignes),
+      ...RECETTES_AN1.flatMap((p) => p.lignes),
+      ...DEPENSES_ANNEE_PLEINE,
+      ...RECETTES_ANNEE_PLEINE,
+    ]) {
+      for (const ref of ligne.refs ?? []) expect(SOURCES[ref]).toBeDefined()
+    }
+    expect(Object.keys(REPARTITION_FILIERES).sort()).toEqual(FILIERES.map((f) => f.id).sort())
+    const groupesValides = new Set(GROUPES_METIERS.map((g) => g.id))
+    for (const rep of Object.values(REPARTITION_FILIERES)) {
+      const s = Object.values(rep).reduce((a, b) => a + b, 0)
+      expect(s).toBeCloseTo(1, 9)
+      for (const g of Object.keys(rep)) expect(groupesValides.has(g)).toBe(true)
+    }
   })
 })
 
@@ -94,13 +140,15 @@ describe('bonification du pôle bancaire réglable', () => {
   })
 })
 
-describe('gel BCE amorti linéairement en nominal (référence 2030)', () => {
-  it('le stock 2026 vaut 597,0 Md€ et le gain brut année pleine repose sur le stock amorti 2030 (~357,0 Md€)', () => {
+describe('gel BCE amorti linéairement en nominal (référence 2030, taux officiel BdF 0,68 %)', () => {
+  it('le stock 2026 vaut 597,0 Md€ et le gain brut année pleine repose sur le stock amorti 2030 (~357,0 Md€ × 0,68 %)', () => {
+    expect(HYPOTHESES.tauxInteretStockBce.valeur).toBe(0.0068)
+    expect(HYPOTHESES.gelBceOati.valeur).toBe(0)
     expect(HYPOTHESES.stockBce.valeur).toBeCloseTo(359.487 + 237.484, 9)
     const attendu2030 = Math.max(0, 359.487 + 237.484 - 60 * 4)
     expect(HYPOTHESES.stockBce2030.valeur).toBeCloseTo(attendu2030, 9)
-    expect(HYPOTHESES.gelBce.valeur).toBeCloseTo(HYPOTHESES.gelBceBase2026Nominal.valeur * (attendu2030 / HYPOTHESES.stockBce.valeur), 9)
-    expect(HYPOTHESES.gelBce.valeur).toBeCloseTo(10.74, 2)
+    expect(HYPOTHESES.gelBce.valeur).toBeCloseTo(attendu2030 * 0.0068, 9)
+    expect(HYPOTHESES.gelBce.valeur).toBeCloseTo(2.43, 2)
     expect(simuler(scenario('median')).leviers.gelBce).toBe(0)
     expect(simuler(scenario('rupture')).leviers.gelBce).toBeCloseTo(HYPOTHESES.gelBce.valeur, 9)
     expect(simuler(scenario('complet')).leviers.gelBce).toBeCloseTo(HYPOTHESES.gelBce.valeur, 9)
@@ -139,11 +187,26 @@ describe('corrections (neutralité CADES, spreads OAT, fuite FBCF 32,3 %, bonifi
     const o2 = simuler({ ...p, primaireBcePct: 100 }, OPTIONS_ORIGINE)
     expect(o2.solde - o.solde).toBeCloseTo(14.5 + a.agregat.totalBanque * 0.08, 9)
   })
-  it('fuite FBCF : applique 32,3 % d’importations (S37) contre 22,0 % (S18) sur l’investissement réalisé (x = 60 % en Médian)', () => {
+  it('fuite FBCF & surchauffe : applique 32,3 % d’importations (S37) contre 22,0 % (S18) et écrêtement > 1,2 % PIB sur retours macro 47 %', () => {
     expect(FACTEUR_FBCF_IMPORT).toBeCloseTo((1 - 0.323) / (1 - 0.22), 12)
-    const r = simuler(scenario('median'))
+    const p = scenario('median')
+    const r = simuler(p)
     expect(r.investRealise).toBeCloseTo(r.agregat.totalInvest - 0.4 * r.agregat.totalBanque, 9)
-    expect(r.frictions.importations).toBeCloseTo(r.investRealise * scenario('median').multiplicateur * (1 - FACTEUR_FBCF_IMPORT) * hv('tauxRetourFiscalPib'), 9)
+    const deltaPibBrut = r.investRealise * p.multiplicateur
+    const deltaPibNetFbcf = deltaPibBrut * FACTEUR_FBCF_IMPORT
+    const seuilFbcf = (hv('seuilSurchauffeFbcfPct') / 100) * pibTendanciel(2030)
+    const deltaPibEffectif =
+      deltaPibNetFbcf > seuilFbcf
+        ? seuilFbcf + (hv('retentionSurchauffeFbcf') / 100) * (deltaPibNetFbcf - seuilFbcf)
+        : deltaPibNetFbcf
+    const k = hv('tauxRetourFiscalPib')
+    expect(r.roiDirectFilieres).toBeCloseTo(r.investRealise * Math.min(1, p.multiplicateur) * k, 9)
+    expect(r.roiIndirect).toBeCloseTo(r.investRealise * Math.max(0, p.multiplicateur - 1) * k, 9)
+    expect(r.frictions.importations).toBeCloseTo((deltaPibBrut - deltaPibEffectif) * k, 9)
+    expect(r.roiDirectFilieres + r.roiIndirect - r.frictions.importations).toBeCloseTo(deltaPibEffectif * k, 9)
+    // Ratio An 1 sourcé (FMI 0,4/1,5) en mode corrigé vs 0,42 figé en modèle d'origine
+    expect(simuler({ ...p, horizon: 'an1' }).roiScale).toBeCloseTo(0.4 / 1.5, 9)
+    expect(simuler({ ...p, horizon: 'an1' }, OPTIONS_ORIGINE).roiScale).toBe(0.42)
   })
   it('spread dynamique : remplace le forfait de 11 Md€ et s’annule à sensibilité 0', () => {
     const m0 = simuler({ ...scenario('median'), sensibiliteSpread: 0 })

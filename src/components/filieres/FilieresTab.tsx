@@ -43,7 +43,7 @@ function CarteFiliere({ f, d }: { f: Filiere; d: ReturnType<typeof agregerFilier
       </dl>
       <p className="text-xs text-ink-soft"><strong>Cibles :</strong> {f.cibles}</p>
       {f.note && <p className="text-xs text-ink-soft">{f.note}</p>}
-      {f.statut === 'estime' && <p className="text-xs text-ink-soft">Le secteur est cité par le programme (S1, S4) ; les montants sont des hypothèses non sourcées.</p>}
+      {f.statut === 'estime' && <p className="text-xs text-ink-soft">Le secteur est cité par le programme (S1, S4) ; l’enveloppe et les emplois sont des hypothèses non sourcées (sans livret LFI), tandis que les retours fiscaux directs/indirects sont calibrés sur la formule macro-fiscale nette FBCF (S37, S59).</p>}
       {f.axes && <p className="text-xs text-ink-soft">Détail par axe du livret : onglet « Matrice détaillée ».</p>}
       <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-1">
         <Badge statut={f.statutInvestissement} />
@@ -63,11 +63,10 @@ export function FilieresTab({ params, modele }: { params: SimulationParams; mode
   const pLabel = `P${p}`
   return (
     <div className="space-y-5">
-      <Carte titre="Investissement productif : 10 filières">
+      <Carte titre="Investissement productif : 11 filières">
         <p className="mb-3 max-w-4xl text-sm text-ink-soft">
           Pour chaque filière, trois valeurs sont fournies (P10, P50, P90). Le sélecteur ci-dessous applique le même percentile à toutes les filières, par
-          interpolation linéaire entre ces points : ce n’est pas une simulation. Les 2 filières « publiées » reposent sur les livrets officiels (S2, S3) ; les 8 autres, ainsi
-          que tous les retours sectoriels, ont été estimés avec un assistant IA et ne sont pas sourcés. {NOTE_SECTEURS}
+          interpolation linéaire entre ces points : ce n’est pas une simulation. Les 3 filières « publiées » reposent sur les livrets officiels (S2, S3, S85) ; les enveloppes des 8 autres filières et les coûts évités sectoriels restent sans livret ni source officielle (repères climat tous secteurs I4CE 102–103 Md€/an S84 et Pisani-Ferry &amp; Mahfouz +66 Md€/an nets S17). Les retours fiscaux directs et indirects sont calibrés de manière uniforme sur la formule macro-fiscale nette de la fuite FBCF (47 % PFL S59 × ratio domestique 0,868 Insee T13 S37). {NOTE_SECTEURS}
         </p>
         <div className="flex flex-wrap items-center gap-4">
           <Segmented<10 | 50 | 90>
@@ -112,7 +111,7 @@ export function FilieresTab({ params, modele }: { params: SimulationParams; mode
           (année pleine).{!mcAJour && ' Mise à jour en cours…'}
         </p>
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <Histogramme titre="Investissement total (Md€/an)" description="Distribution de l'investissement total des 10 filières sur les tirages." q={mc.investissement} unite="Md€/an" />
+          <Histogramme titre="Investissement total (Md€/an)" description="Distribution de l'investissement total des 11 filières sur les tirages." q={mc.investissement} unite="Md€/an" />
           <Histogramme titre="Solde (Md€/an)" description="Distribution du solde sur les tirages, les autres paramètres étant fixés par les curseurs." q={mc.solde} unite="Md€/an" />
         </div>
         <p className="mt-3 text-sm">

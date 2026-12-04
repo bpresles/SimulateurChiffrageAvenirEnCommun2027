@@ -42,8 +42,8 @@ export function CurseursEconomie({ params, r, setParam }: Props) {
         onChange={(v) => setParam('multiplicateur', v)}
         affichage={fmtMult(params.multiplicateur)}
         texteVocal={`${fmtNombre(params.multiplicateur, 2)} fois`}
-        badge={<Badge statut="hypothese-non-sourcee" court />}
-        aide={`Retours indirects : ${fmtMd(r.roiIndirect, { signe: true })}. Dans la trajectoire, ajusté du contenu en importations FBCF (32,3 %, S37, écrêtement surchauffe > 1,2 % PIB) et atténué progressivement de 2029 à 2035 (−25 %).`}
+        badge={<Badge statut="hypothese-modele" court />}
+        aide={`Retours indirects : ${fmtMd(r.roiIndirect, { signe: true })}. Calibré à 1,45 en bas de cycle (Gechert 2015/2018 S70–S71, Mésange S72, FMI S15 ; borne basse FR-BDF S73). Dans la trajectoire, ajusté du contenu en importations FBCF (32,3 %, S37, écrêtement surchauffe > 1,2 % PIB) et atténué progressivement de 2029 à 2035 (−25 %).`}
       />
       <Slider
         label="Recettes sociales et fiscales d’année pleine"
@@ -51,8 +51,8 @@ export function CurseursEconomie({ params, r, setParam }: Props) {
         onChange={(v) => setParam('recettesAnneePleinePct', v)}
         affichage={`${fmtPct(params.recettesAnneePleinePct, 0)} (${fmtMd(r.recettesAPNominal)})`}
         texteVocal={`${params.recettesAnneePleinePct} pour cent, soit ${fmtNombre(r.recettesAPNominal)} milliards d'euros avant recouvrement`}
-        badge={<Badge statut="hypothese-non-sourcee" court />}
-        aide={`Après recouvrement : ${fmtMd(r.recettesAP)} (86 % nominal ≈ 83,2 % effectif en Médian/Rupture, moyenne pondérée dividendes / cotisations / IR-CSG / mutuelles).`}
+        badge={<Badge statut="hypothese-modele" court />}
+        aide={`Après recouvrement : ${fmtMd(r.recettesAP)} (sur 71 Md€ bruts : dividendes 12, patronales 14, mutuelles 23 sourcés S75–S81 ; IR/CSG 22 non sourcé ; 86 % nominal ≈ 83,2 % effectif en Médian/Rupture).`}
       />
       <Slider
         label="Recouvrement des recettes du cadrage"
@@ -97,7 +97,7 @@ export function CurseursLeviers({ params, r, setParam }: Props) {
         affichage={`${fmtPct(params.gelBcePct, 0)} (${ligne(r.leviers.gelBce)})`}
         texteVocal={`${params.gelBcePct} pour cent, soit ${fmtNombre(r.leviers.gelBce)} milliards d'euros par an à la référence 2030`}
         badge={<BadgeJuridique id="gelBce" />}
-        aide="Amortissement linéaire nominal (−60 Md€/an) : stock Eurosystème de 597,0 Md€ fin 2026 → 357,0 Md€ en 2030 → 237,0 Md€ en 2032 → 57,0 Md€ en 2035 (non indexé sur l’inflation)."
+        aide="Taux fixe moyen officiel BdF de 0,68 % (S64) sur stock amorti linéairement (−60 Md€/an) : 597,0 Md€ fin 2026 → 357,0 Md€ en 2030 (~2,4 Md€) → 237,0 Md€ en 2032 (~1,6 Md€) → 57,0 Md€ en 2035 (~0,4 Md€), non indexé ; 0 Md€ en espérance sur nouvelles OATi (S65)."
       />
       <Slider
         label="Arrêt de l’amortissement CADES"

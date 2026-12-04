@@ -26,15 +26,15 @@ export function MatriceTab() {
       <Carte>
         <h2 className="text-xl font-extrabold">Matrice détaillée des mesures</h2>
         <p className="mt-2 max-w-4xl text-sm text-ink-soft">
-          Toutes les lignes du chiffrage : dépenses et recettes de première année, dépenses et recettes d’année pleine, 10 filières d’investissement (avec le détail par axe des livrets BTP et automobile) et 4 leviers
+          Toutes les lignes du chiffrage : dépenses et recettes de première année, dépenses et recettes d’année pleine, 11 filières d’investissement (avec le détail par axe des livrets BTP, automobile et textile) et 4 leviers
           monétaires. Montants en Md€ par an. Le statut indique la fiabilité de chaque chiffre.
         </p>
       </Carte>
       <Carte>
         <p className="text-sm text-ink-soft">
           Le moteur utilise 81,7 Md€ de dépenses et 106,4 Md€ de recettes en première année, égaux à la somme des lignes détaillées du cadrage officiel (S1). Les fourchettes
-          « instituts » ne figurent pas sur le site du programme : ce sont des estimations externes citées, non vérifiées. Fourchette réaliste totale citée pour l’année 1 :
-          {' '}{FOURCHETTE_TEXTE} Md€ (même statut).
+          des recettes An 1 sont recalibrées sur des évaluations institutionnelles vérifiées (Cour des comptes, IPP, France Stratégie, DGFiP, Sénat, Capelle-Blancard). Fourchette réaliste consolidée pour l’année 1 :
+          {' '}{FOURCHETTE_TEXTE} Md€ (hypothèse de modélisation sourcée).
         </p>
       </Carte>
       <Carte>
@@ -79,7 +79,12 @@ export function MatriceTab() {
                   <td className="nombre px-2 py-2 text-right">{l.anneePleine}</td>
                   <td className="nombre px-2 py-2">
                     {l.fourchette}
-                    {l.statutFourchette && <div className="mt-1"><Badge statut={l.statutFourchette} /></div>}
+                    {l.statutFourchette && (
+                      <div className="mt-1 flex flex-col items-start gap-1">
+                        <Badge statut={l.statutFourchette} />
+                        <RefSources refs={l.refsFourchette} />
+                      </div>
+                    )}
                   </td>
                   <td className="px-2 py-2">
                     <div className="flex flex-col items-start gap-1">

@@ -403,7 +403,7 @@ export function SimulateurTab({ etat, modele }: { etat: Etat; modele: Modele }) 
           <p>
             Ce simulateur s’appuie sur le socle macroéconomique du 27/11/2026 (Insee T3 2026 à −0,2 %, acquis 2026 à +0,1 %, Commission européenne automne 2026 et DSM 2025 : dette fin 2026 à 119,2 % du PIB, 141,2 % en 2035 sans réforme avec déflateur cible BCE 2,0 % et intérêts endogènes)
             et propose trois scénarios de référence en comptabilité consolidée (Maastricht), tout en permettant d’ajuster chaque paramètre :
-            10 filières d’investissement, Monte-Carlo (5 000 tirages), électricité régulée, rachat d’Engie portant intérêt, contrainte de main-d’œuvre et régularisation.
+            11 filières d’investissement, Monte-Carlo (5 000 tirages), électricité régulée, rachat d’Engie portant intérêt, contrainte de main-d’œuvre et régularisation.
           </p>
           <p>
             Chaque curseur correspond à une hypothèse explicite et chaque chiffre est calculé par le moteur.{' '}

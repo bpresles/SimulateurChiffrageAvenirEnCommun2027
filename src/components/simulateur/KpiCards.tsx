@@ -44,9 +44,9 @@ export function KpiCards({ modele }: { modele: Modele }) {
         </p>
         <p>Monte-Carlo P10–P90 : <strong className="nombre text-ink">{fmtMd(mc.investissement.p10)} à {fmtMd(mc.investissement.p90)}</strong>{stale}</p>
       </Kpi>
-      <Kpi titre="Retours des filières" valeur={fmtMd(r.retoursFilieres, { signe: true })} statut="hypothese-non-sourcee">
+      <Kpi titre="Retours des filières" valeur={fmtMd(r.retoursFilieres, { signe: true })} statut="hypothese-modele">
         <p>Direct {fmtMd(r.roiDirectFilieres, { decimales: 0 })} · indirect {fmtMd(r.roiIndirect, { decimales: 0 })} · évités {fmtMd(r.coutsEvites, { decimales: 0 })}</p>
-        <p>Autofinancement : <strong className="nombre text-ink">{fmtPct(r.autofinancementPct, 0)}</strong> · fuite FBCF (32,3 %) : <span className="nombre">{fmtMd(-r.frictions.importations, { signe: true })}</span></p>
+        <p>Autofinancement : <strong className="nombre text-ink">{fmtPct(r.autofinancementPct, 0)}</strong> · fuite FBCF &amp; surchauffe : <span className="nombre">{fmtMd(-r.frictions.importations, { signe: true })}</span></p>
       </Kpi>
       <Kpi titre="Leviers et charge d’intérêts" valeur={fmtMd(r.leviersNets, { signe: true })} statut="hypothese-modele">
         <p>Leviers {fmtMd(r.leviers.total, { signe: true })} − frictions {fmtMd(r.frictions.total)}</p>

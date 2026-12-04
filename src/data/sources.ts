@@ -14,25 +14,35 @@ export const STATUTS: Record<StatutFiabilite, InfoStatut> = {
   officiel: {
     label: 'Source officielle',
     description:
-      'Chiffre repris d’un document officiel : programme (S1 à S6), Banque de France (S7, S13, S18), BCE (S8, S9), Insee (S10 à S12, S51 à S53), projet de loi de finances 2027 (S14), Commission européenne (S54, S58) ou Agence France Trésor (S55) ; socle macroéconomique mis à jour le 27/11/2026 (S53, S54, S55) et prolongé 2029-2035 selon S58 et S59. Les études S15 à S17 servent de repères pour l’effet durable des investissements, le bilan espagnol S19 pour la part des prêts empruntée et le rythme des investissements, Laubach (S56) ainsi que Borgy et al. (S57) pour la sensibilité des spreads souverains OAT, le Public Finance Lab (S59) pour la semi-élasticité des stabilisateurs automatiques (~0,57 pt), Capelle-Blancard (S60) pour le rendement empirique de la TTF et la DGFiP (S61) pour le recouvrement du contrôle fiscal. Les comptes nationaux de l’Insee (S31), son tableau « made in France » (S37 : 32,3 % d’importations sur la FBCF), les études et rapports S32 à S35 et la note de FIPECO (S36) documentent le rendement du capital (2 % par an), le contenu en importations de l’investissement et le report de la demande (0,45) : ces paramètres sont des hypothèses de modélisation dérivées de ces sources. Les sources S20 à S30 documentent l’électricité à prix régulé et le rachat d’Engie ; les chiffres de marché d’Engie (S28, S29) sont des sources secondaires. Les demandeurs d’emploi (S38) et les projets de recrutement (S39) sont des données brutes officielles ; S40 à S50, S62 et S63 documentent la main-d’œuvre, l’impact macroéconomique et budgétaire de l’immigration de travail (élasticité offre 0,95) et la régularisation.',
+      'Chiffre repris d’un document officiel : programme (S1 à S6, 3e plan d’investissement productif textile S85 et plans thématiques S86 à S93), Banque de France (S7, S13, S18, S64 dont taux moyen des titres de politique monétaire à 0,68 %), BCE (S8, S9), Insee (S10 à S12, S51 à S53, S78), projet de loi de finances 2027 (S14), Commission européenne (S54, S58) ou Agence France Trésor (S55, S65) ; socle macroéconomique mis à jour le 27/11/2026 (S53, S54, S55) et prolongé 2029-2035 selon S58 et S59. Les études S15 à S17 et S64 à S84 documentent le rendement du capital, les multiplicateurs et stabilisateurs (S59, S70 à S73), les spreads OAT (S56, S57), la TTF (S60), le contrôle fiscal (S61), l’année pleine retraites/santé/minima/cotisations (S74 à S81), les fourchettes du cadrage An 1 (S80 à S83) et les leviers BCE/Trésor (S64 à S69), ainsi que les repères sectoriels climat/emplois (S84). Les sources S20 à S30 documentent l’électricité à prix régulé et le rachat d’Engie ; S38 à S50, S62 et S63 documentent la main-d’œuvre, l’immigration de travail (élasticité offre 0,95) et la régularisation.',
   },
   'estimation-externe': {
     label: 'Estimation externe citée',
     description:
-      'Fourchette attribuée à des instituts, citée par un assistant IA ; elle ne figure pas sur le site du programme et n’a pas été vérifiée.',
+      'Fourchette attribuée à des instituts sans source vérifiée ; les fourchettes du cadrage An 1 ayant été remplacées par des évaluations institutionnelles vérifiées (S60, S61, S80 à S83), ce statut n’est conservé que par compatibilité.',
   },
   'hypothese-non-sourcee': {
     label: 'Hypothèse non sourcée',
     description:
-      'Valeur estimée avec un assistant IA, sans source vérifiable : 8 filières, retours sectoriels, emplois hors livrets, montants des leviers (hors CADES), dépenses et recettes d’année pleine.',
+      'Valeur sans source officielle ou académique vérifiable : enveloppes des 8 filières sans livret LFI (et leurs emplois), coûts évités sectoriels, rendement net de l’IR à 14 tranches + CSG progressive 2027 (22 Md€), répartition sectorielle par métiers (ROME), et constantes d’origine inactives dans le modèle corrigé.',
   },
   'hypothese-modele': {
     label: 'Hypothèse de modélisation',
-    description: 'Paramètre ajouté ou fixé par cet outil pour corriger ou compléter le modèle d’origine.',
+    description: 'Paramètre ajouté, corrigé ou dérivé par cet outil à partir des sources officielles et académiques (S15 à S84) pour compléter ou recalibrer le modèle d’origine.',
   },
 }
 
-export type SourceId = 'S1' | 'S2' | 'S3' | 'S4' | 'S5' | 'S6' | 'S7' | 'S8' | 'S9' | 'S10' | 'S11' | 'S12' | 'S13' | 'S14' | 'S15' | 'S16' | 'S17' | 'S18' | 'S19' | 'S20' | 'S21' | 'S22' | 'S23' | 'S24' | 'S25' | 'S26' | 'S27' | 'S28' | 'S29' | 'S30' | 'S31' | 'S32' | 'S33' | 'S34' | 'S35' | 'S36' | 'S37' | 'S38' | 'S39' | 'S40' | 'S41' | 'S42' | 'S43' | 'S44' | 'S45' | 'S46' | 'S47' | 'S48' | 'S49' | 'S50' | 'S51' | 'S52' | 'S53' | 'S54' | 'S55' | 'S56' | 'S57' | 'S58' | 'S59' | 'S60' | 'S61' | 'S62' | 'S63'
+export type SourceId =
+  | 'S1' | 'S2' | 'S3' | 'S4' | 'S5' | 'S6' | 'S7' | 'S8' | 'S9' | 'S10'
+  | 'S11' | 'S12' | 'S13' | 'S14' | 'S15' | 'S16' | 'S17' | 'S18' | 'S19' | 'S20'
+  | 'S21' | 'S22' | 'S23' | 'S24' | 'S25' | 'S26' | 'S27' | 'S28' | 'S29' | 'S30'
+  | 'S31' | 'S32' | 'S33' | 'S34' | 'S35' | 'S36' | 'S37' | 'S38' | 'S39' | 'S40'
+  | 'S41' | 'S42' | 'S43' | 'S44' | 'S45' | 'S46' | 'S47' | 'S48' | 'S49' | 'S50'
+  | 'S51' | 'S52' | 'S53' | 'S54' | 'S55' | 'S56' | 'S57' | 'S58' | 'S59' | 'S60'
+  | 'S61' | 'S62' | 'S63' | 'S64' | 'S65' | 'S66' | 'S67' | 'S68' | 'S69' | 'S70'
+  | 'S71' | 'S72' | 'S73' | 'S74' | 'S75' | 'S76' | 'S77' | 'S78' | 'S79' | 'S80'
+  | 'S81' | 'S82' | 'S83' | 'S84' | 'S85' | 'S86' | 'S87' | 'S88' | 'S89' | 'S90'
+  | 'S91' | 'S92' | 'S93'
 
 export interface Source {
   id: SourceId
@@ -46,7 +56,7 @@ export interface Source {
 }
 
 /** Date de vérification des chiffres sur le site du programme. */
-export const DATE_VERIFICATION = '08/11/2026'
+export const DATE_VERIFICATION = '04/12/2026'
 /** Date de référence du socle macroéconomique tendanciel (comptes nationaux détaillés T3 2026). */
 export const DATE_SOCLE_MACRO = '27/11/2026'
 
@@ -84,7 +94,7 @@ export const SOURCES: Record<SourceId, Source> = {
   S6: {
     id: 'S6',
     titre: 'L’Avenir en commun, chapitre « Une économie au service des besoins », partie 3',
-    date: '08/11/2026 (consultation)',
+    date: '04/12/2026 (consultation)',
     url: 'https://melenchon2027.fr/programme/livre/une-economie-au-service-des-besoins/chapitre3',
   },
   S7: {
@@ -520,8 +530,249 @@ export const SOURCES: Record<SourceId, Source> = {
     precision:
       'Science Advances 4(6) / JEDC 2019 et Revue économique 73 (CEPII) : absence de hausse du chômage agrégé et contribution macroéconomique et budgétaire nette positive d’actifs immigrés en emploi (solde net comptable de l’ensemble de la population immigrée entre −0,5 % et +0,05 % du PIB).',
   },
+  S64: {
+    id: 'S64',
+    titre: 'Banque de France, « Comprendre les comptes annuels et les équilibres financiers 2025 » (Rapport annuel 2025)',
+    date: 'mars 2026',
+    url: 'https://www.banque-france.fr/fr/la-banque-de-france/rapport-annuel',
+    precision:
+      'Taux fixe moyen des titres de politique monétaire (APP/PEPP) portés à l’actif de la Banque de France : 0,68 % en 2025 (contre un coût moyen de refinancement au taux de la facilité de dépôt de 2,26 % au passif ; charge nette de politique monétaire ramenée de −15,3 à −5,2 Md€).',
+  },
+  S65: {
+    id: 'S65',
+    titre: 'Agence France Trésor (AFT), Sénat et Cour des comptes, « Programme de financement 2026 et évaluations des titres indexés sur l’inflation (OATi / OAT€i) »',
+    date: '2024–2026',
+    url: 'https://www.aft.gouv.fr/',
+    precision:
+      'Émissions MLT nettes 2026 de 310 Md€ (~10 % d’OATi/OAT€i) ; provision d’indexation sur le stock existant : 15,8 Md€ (2023), 7,0 Md€ (2024), 4,9 Md€ (2025), surcoût +15,5 Md€ (2022). Arrêter les nouvelles émissions (précédent allemand fin 2023) économise 0 Md€/an en espérance à inflation ancrée à 2,0 % (parité de Fisher) tout en supprimant un risque budgétaire asymétrique.',
+  },
+  S66: {
+    id: 'S66',
+    titre: 'C. Altavilla, G. Carboni et R. Motto, « Asset Purchase Programs and Financial Markets: Lessons from the Euro Area », International Journal of Central Banking, 17(4), p. 1–48 (ECB Working Paper n° 1864)',
+    date: 'octobre 2021',
+    url: 'https://www.ecb.europa.eu/pub/pdf/scpwps/ecbwp1864.en.pdf',
+    precision:
+      'Des achats souverains de la BCE de 10 % du PIB compriment les rendements à 10 ans de la zone euro d’environ 65 pdb (~6,5 pdb/pt de PIB) via les canaux de durée et de risque de crédit ; calibre le soutien secondaire Palier B (~6 pdb sur ~1 707 Md€ refinancés en 4 ans ≈ 1,0 Md€/an).',
+  },
+  S67: {
+    id: 'S67',
+    titre: 'France Assureurs, « L’assurance vie en 2025 — Bilan annuel »',
+    date: '2026',
+    url: 'https://www.franceassureurs.fr/',
+    precision:
+      'Encours total de l’assurance-vie de 2 036,8 Md€ fin 2025 (+5,4 % sur un an), collecte nette de +52,5 Md€ et ~24 % des placements investis en obligations souveraines.',
+  },
+  S68: {
+    id: 'S68',
+    titre: 'C. M. Reinhart et M. B. Sbrancia, « The Liquidation of Government Debt », Economic Policy, 30(82), p. 291–333',
+    date: 'avril 2015',
+    url: 'https://doi.org/10.1093/epolic/eiv003',
+    precision:
+      'Répression financière dans 12 pays avancés dont la France (1945–1980) : 1 à 5 % du PIB/an de baisse de charge d’intérêts et d’érosion réelle de la dette sous contrôle des capitaux ; ramené au contexte 2026 (~53 % de détention non-résidente, BdF S7), borne l’effet des planchers domestiques Palier D (~5,0 Md€/an).',
+  },
+  S69: {
+    id: 'S69',
+    titre: 'É. Monnet, Controlling Credit: Central Banking and the Planned Economy in Postwar France, 1948–1973, Cambridge University Press',
+    date: '2018',
+    url: 'https://doi.org/10.1017/9781108227322',
+    precision:
+      'Analyse institutionnelle du « circuit du Trésor » et des planchers de bons du Trésor de l’après-guerre français, et de la rupture structurelle qu’introduit l’ouverture des marchés de capitaux en zone euro.',
+  },
+  S70: {
+    id: 'S70',
+    titre: 'S. Gechert, « What fiscal policy is most effective? A meta-regression analysis », Oxford Economic Papers, 67(3), p. 553–580',
+    date: 'juillet 2015',
+    url: 'https://doi.org/10.1093/oep/gpv027',
+    precision:
+      'Méta-analyse de 104 études : le multiplicateur de dépense publique est proche de 1,0 (supérieur de 0,3–0,4 aux impôts et transferts) et le multiplicateur d’investissement public le dépasse d’environ +0,5 (ordre de grandeur ~1,4–1,5).',
+  },
+  S71: {
+    id: 'S71',
+    titre: 'S. Gechert et A. Rannenberg, « Which Fiscal Multipliers Are Regime-Dependent? A Meta-Regression Analysis », Journal of Economic Surveys, 32(4), p. 1160–1182',
+    date: 'septembre 2018',
+    url: 'https://doi.org/10.1111/joes.12241',
+    precision:
+      'Méta-analyse de 98 études (> 1 800 estimations) : en bas de cycle / récession, les multiplicateurs de dépense sont majorés de +0,6 à +0,9 point (et dépassent nettement 1), tandis que les multiplicateurs fiscaux varient peu avec le cycle.',
+  },
+  S72: {
+    id: 'S72',
+    titre: 'Insee et DG Trésor (J. Bardaji, B. Campagne, M.-B. Khder, Q. Laffargue et O. Lequien), « Le modèle macroéconométrique Mésange : réestimation et nouveautés », document de travail n° G2017/04',
+    date: 'mai 2017',
+    url: 'https://www.insee.fr/fr/statistiques/2867879',
+    precision:
+      'Multiplicateur de l’investissement public de 1,31 dès la 1ère année ; choc composite de dépenses publiques de 0,78 (An 1), 1,06 (An 2) et 1,03 (An 3), soit un ratio An 1 / année pleine d’environ 0,75 (« ¾ / 1 / 1 »).',
+  },
+  S73: {
+    id: 'S73',
+    titre: 'P. Aldama et J.-F. Ouvrard (Banque de France), « Variantes analytiques du modèle de prévision et simulation de la Banque de France pour la France (FR-BDF) », document de travail n° 750',
+    date: 'janvier 2020',
+    url: 'https://publications.banque-france.fr/',
+    precision:
+      'Borne basse hors bas de cycle : un choc d’investissement public de 1 point de PIB relève le PIB de +0,74 % en 1ère année et +0,85 % en 2e année.',
+  },
+  S74: {
+    id: 'S74',
+    titre: 'Cour des comptes, « Situation financière et perspectives du système de retraites », et COR, rapports annuels',
+    date: 'février 2025–2026',
+    url: 'https://www.ccomptes.fr/',
+    precision:
+      'Déficit du système de retraites de 5,1 Md€ en 2025 à 12,8 Md€ en 2035 (budget ~422 Md€) ; sensibilité à l’âge légal (64 → 63 ans = 5,8 Md€/an en 2035 ; 64 → 65 ans = 8,4 Md€/an) ; coût total d’un retour à 60 ans (40 annuités) + revalorisation minimum contributif évalué à 50–58 Md€/an (soit 41–49 Md€ au-delà des 9 Md€ d’An 1 S1).',
+  },
+  S75: {
+    id: 'S75',
+    titre: 'HCAAM, « L’articulation entre assurance maladie obligatoire et complémentaire » (Scénario 3 « Grande Sécu »)',
+    date: 'janvier 2022',
+    url: 'https://www.securite-sociale.fr/la-secu-cest-quoi/institution/hcaam',
+    precision:
+      'Coût complet pour les finances publiques de 22,5 Md€ (18,8 Md€ de transferts de soins + pertes de TSA/taxes) pour ~70 % du périmètre des organismes complémentaires, dégageant ~5,4 Md€ d’économies de frais de gestion.',
+  },
+  S76: {
+    id: 'S76',
+    titre: 'DREES, « Situation financière des organismes complémentaires assurant une couverture santé en 2024 »',
+    date: 'décembre 2025',
+    url: 'https://drees.solidarites-sante.gouv.fr/',
+    precision:
+      '46,5 Md€ de cotisations collectées en 2024 (+8,2 %), 36,8 Md€ de prestations versées (taux de reversement de 79 %) et 8,8 Md€ de charges de gestion (18,8 %).',
+  },
+  S77: {
+    id: 'S77',
+    titre: 'DREES et Sénat, « Minima sociaux et prestations sociales »',
+    date: '2024–2025',
+    url: 'https://drees.solidarites-sante.gouv.fr/',
+    precision:
+      'Dépenses totales de minima sociaux de 31,6 Md€/an (dont 11–13 Md€ d’allocations RSA) ; non-recours estimé à ~1/3 au RSA et ~50 % à l’ASPA ; revalorisation complète de l’ASPA au seuil de pauvreté estimée autour de ~2 Md€ au Sénat.',
+  },
+  S78: {
+    id: 'S78',
+    titre: 'Insee, Comptes nationaux trimestriels par secteur institutionnel (dividendes reçus par les ménages et EI, 2023–2025)',
+    date: '2026',
+    url: 'https://www.insee.fr/fr/statistiques',
+    precision:
+      'Dividendes bruts reçus par les ménages : 61,0 Md€ (2023), 74,9 Md€ (2024) et 64,3 Md€ (2025), soit 66,7 Md€ en moyenne (assiette déjà soumise à 17,2–18,6 % de prélèvements sociaux ; l’assiette fiscalement déclarée à l’IR/PFU est inférieure, ~23–35 Md€, France Stratégie S81).',
+  },
+  S79: {
+    id: 'S79',
+    titre: 'A. Bozio et É. Wasmer, « Les politiques d’exonérations de cotisations sociales : une inflexion nécessaire », et Groupe d’experts sur le SMIC / Sénat',
+    date: 'octobre 2024',
+    url: 'https://www.vie-publique.fr/',
+    precision:
+      'Allègements généraux ~75–80 Md€/an (dont ~25 Md€ de bandeau maladie jusqu’à 2,5 SMIC et ~9,6 Md€ de bandeau famille jusqu’à 3,5 SMIC) ; efficacité sur l’emploi non démontrée au-delà de 1,6 SMIC ; le recentrage > 2 SMIC (S1) représente 7 à 9 Md€/an (Groupe d’experts SMIC / Sénat), et ~13–15 Md€/an > 1,6 SMIC.',
+  },
+  S80: {
+    id: 'S80',
+    titre: 'Cour des comptes, « Les dépenses fiscales » (Voies et moyens t. II) et « Le pacte Dutreil : un dispositif fiscal en forte croissance à mieux cibler »',
+    date: 'novembre 2025–2026',
+    url: 'https://www.ccomptes.fr/',
+    precision:
+      'Dépenses fiscales totales ~105,6 Md€ en 2025 ; pacte Dutreil = 5,5 Md€ en 2024 (65 % captés par le top 1 %) ; Pilier 2 OCDE ≈ 0,5 Md€/an en France.',
+  },
+  S81: {
+    id: 'S81',
+    titre: 'Comité d’évaluation des réformes de la fiscalité du capital (France Stratégie), Rapport final, et IPP (S. Duchesne, B. Garbinti, L. Josseran, F. Reutzel)',
+    date: 'octobre 2023 – juin 2025',
+    url: 'https://www.ipp.eu/',
+    precision:
+      'Manque à gagner ISF→IFI de 4,2–4,5 Md€/an (6,3 Md€ d’ISF maintenu vs 1,8 Md€ d’IFI initial) ; suppression du PFU estimée à 9,0 Md€ en statique (IPP 2025), mais forte élasticité comportementale des dividendes déclarés (~14 Md€ avant 2018 vs > 23 Md€ après 2018).',
+  },
+  S82: {
+    id: 'S82',
+    titre: 'H. Kleven, C. Landais, E. Saez et G. Zucman, « Taxation and Migration: Evidence and Policy Implications », Journal of Economic Perspectives, 34(4), p. 119–142',
+    date: '2020',
+    url: 'https://doi.org/10.1257/jep.34.4.119',
+    precision:
+      'Revue de littérature empirique sur l’élasticité migratoire des contribuables aisés : documente les bornes basses de rendement (exil fiscal et réorganisation en holdings) pour un ISF élargi et une taxe plancher sur les très hauts patrimoines > 100 M€.',
+  },
+  S83: {
+    id: 'S83',
+    titre: 'DGFiP et Sénat (Commission des finances), Rapports budgétaires PLF 2025–2027 (CVAE, TSN, rachats d’actions, IFI, crypto-actifs)',
+    date: '2025–2026',
+    url: 'https://www.senat.fr/',
+    precision:
+      'Compensation TVA de la CVAE ≈ 10,4 Md€ (moy. 2020–2023) ; TSN (taxe GAFAM 3 %) ≈ 0,70–0,79 Md€/an (2024–2025) ; IFI = 2,2 Md€ (2024) et 2,3 Md€ (2025) ; taxe de 8 % sur rachats d’actions (LF 2025, sur ~30 Md€/an du CAC 40) de quelques centaines de M€ ; assiette crypto-actifs volatile.',
+  },
+  S84: {
+    id: 'S84',
+    titre: 'I4CE, « Panorama des financements climat — Édition 2025 », et ADEME, « Transition(s) 2050 : emplois et compétences »',
+    date: '2024–2025',
+    url: 'https://www.i4ce.org/',
+    precision:
+      'Investissements climat en France de 102 Md€ (2024) et ~103 Md€ (2025) dans les secteurs bâtiment, transports, énergie et industrie ; intensité en emplois ADEME de ~10 000–15 000 ETP/Md€ dans la rénovation thermique/bâtiment et ~8 000–14 000 ETP/Md€ dans les énergies renouvelables.',
+  },
+  S85: {
+    id: 'S85',
+    titre: 'Plan d’investissement productif textile',
+    date: '12/11/2026',
+    url: 'https://melenchon2027.fr/wp-content/uploads/2026/11/Plan_investisssement_TEXTILE.pdf',
+    precision:
+      'Tableau d’investissements supplémentaires (p. 22) : 240 M€/an État + 450 M€/an pôle public bancaire, redéploiements PAC et autres acteurs = 690 M€/an (0,69 Md€/an, soit 3,45 Md€ sur le quinquennat) ; au moins 55 000 emplois directs ; objectif 10 % de vêtements neufs fabriqués en France en 2032 (vs 3 %) et 25 % issus de l’économie circulaire (70 000 t réemployées, 200 000 t recyclées). Cite un déficit commercial habillement de 14 Md€/an (12 % du déficit commercial français).',
+  },
+  S86: {
+    id: 'S86',
+    titre: 'Plan thématique « Abolir la pauvreté »',
+    date: '13/11/2026',
+    url: 'https://melenchon2027.fr/wp-content/uploads/2026/11/PLAN-ABOLIR-LA-PAUVRETE.pdf',
+    precision:
+      'Garantie d’autonomie remplaçant le RSA et ouverte dès 18 ans (16 ans en lycée pro), versée automatiquement par l’État au seuil de pauvreté à 60 % du niveau de vie médian (1 337 €/mois pour une personne seule, 2 807 €/mois pour un couple avec deux enfants < 14 ans, prestations sociales incluses ; p. 17), ASPA au seuil de pauvreté, SMIC à 1 700 € net, plafonnement des carburants à 1,70 €/l et régularisation des travailleur·euses, étudiant·es et parents d’enfants scolarisés sans papiers. Aucun chiffrage budgétaire global de la mesure (cite 67 Md€/an de coût de la pauvreté selon le collectif ALERTE).',
+  },
+  S87: {
+    id: 'S87',
+    titre: 'Plan thématique « Construire une société féministe et émancipatrice »',
+    date: '24/11/2026',
+    url: 'https://melenchon2027.fr/wp-content/uploads/2026/11/PLAN-CONSTRUIRE-UNE-SOCIETE-FEMINISTE-ET-EMANCIPATRICE.pdf',
+    precision:
+      'Annonce dès le budget rectificatif An 1 « a minima les 3 Md€ » contre les violences sexistes et sexuelles (vs 2,6 Md€ supplémentaires dans S1) et 2 Md€ complémentaires contre les violences faites aux enfants (aligné sur S1). Mesures non chiffrées globalement : abrogation du quotient conjugal remplacé par un crédit d’impôt par enfant, congé d’accueil de l’enfant de 20 semaines par parent, 500 000 places en crèche/modes de garde sur 5 ans, arrêt menstruel et APD à 0,7 % du RNB.',
+  },
+  S88: {
+    id: 'S88',
+    titre: 'Plan thématique « Droits des enfants » (Plan Enfance)',
+    date: '19/11/2026',
+    url: 'https://melenchon2027.fr/wp-content/uploads/2026/11/PLAN-ENFANCE_ST.pdf',
+    precision:
+      'Service public de la petite enfance avec gratuité des crèches publiques, ouverture progressive de 500 000 places d’accueil (ratio 5 enfants/adulte) et arrêt des aides aux crèches privées lucratives ; loi pluriannuelle contre les violences faites aux enfants (cite 9,7 Md€ de coût du déni selon la CIIVISE) et renforcement ASE/PJJ/médecine scolaire. Sans tableau budgétaire global.',
+  },
+  S89: {
+    id: 'S89',
+    titre: 'Plan thématique Mer',
+    date: '23/11/2026',
+    url: 'https://melenchon2027.fr/wp-content/uploads/2026/11/PLAN-MER_ST.pdf',
+    precision:
+      'Plan thématique sans tableau d’investissement global. Mesures chiffrées partielles : fléchage d’au moins 150 M€/an issus de l’ETS vers la décarbonation maritime dès 2027, électrification des quais portuaires d’ici 2030, flotte stratégique nationale d’~1 Mt (contrats 15 ans et aides remboursables), accélération de l’éolien en mer, arrêt du canal Seine-Nord Europe et rattrapage recherche marine (cite 10 M€/an manquants à l’Ifremer).',
+  },
+  S90: {
+    id: 'S90',
+    titre: 'Plan thématique Handicap',
+    date: '01/12/2026',
+    url: 'https://melenchon2027.fr/wp-content/uploads/2026/12/PLAN-HANDICAP_ST.pdf',
+    precision:
+      'Plan thématique sans chiffrage budgétaire global : AAH au seuil de pauvreté, financement intégral de la PCH sans barrière d’âge à 60 ans, statut de fonctionnaire à temps plein pour les AESH (vs ~900 € net/mois à 24 h), retour à 100 % de logements neufs accessibles (abrogation loi ELAN), postes ULIS/RASED et renforcement de l’OETH (6 %).',
+  },
+  S91: {
+    id: 'S91',
+    titre: 'Plan thématique Eau',
+    date: '01/12/2026',
+    url: 'https://melenchon2027.fr/wp-content/uploads/2026/12/plan_EAU_web.pdf',
+    precision:
+      'Plan thématique sans tableau d’investissement global : doublement du taux de renouvellement des canalisations (0,6 % → 1,2 %/an sur ~1 M km d’eau potable et 400 000 km d’assainissement ; 1 litre sur 5 perdu), fin du plafond mordant des agences de l’eau (100 % des redevances affectées à l’eau), refonte en agences écorégionales, triplement de la police de l’eau et reprise publique de l’assainissement (dont 5 M d’installations autonomes). Cite > 1 Md€/an de dépollution pesticides/nitrates et 6 à 11 Md€/an avec les PFAS.',
+  },
+  S92: {
+    id: 'S92',
+    titre: 'Plan thématique Ruralités',
+    date: '09/10/2026',
+    url: 'https://melenchon2027.fr/wp-content/uploads/2026/10/plan_RURALITE_web.pdf',
+    precision:
+      'Plan thématique sans tableau budgétaire global : réforme de la DGF, désenclavement, centres de santé publics et reprise de l’objectif d’isolation d’au moins 700 000 logements/an (S2).',
+  },
+  S93: {
+    id: 'S93',
+    titre: 'Plan thématique Enseignement supérieur et recherche (ESR)',
+    date: '26/10/2026',
+    url: 'https://melenchon2027.fr/wp-content/uploads/2026/10/plan_ESR_lowres.pdf',
+    precision:
+      'Plan thématique sans tableau d’investissement global : création de 250 000 places dans l’ESR public (3,5 Md€ en An 1 dans S1), revenu étudiant au seuil de pauvreté (1 337 €/mois), réorientation des financements privés apprentissage (~23 Md€ en 2025) et du CIR (> 8 Md€ en 2025) vers les budgets pérennes des universités et laboratoires.',
+  },
 }
 
+export const PLANS_INVESTISSEMENT_URL = 'https://melenchon2027.fr/programme/plans-investissement/'
 export const PLANS_THEMATIQUES_URL = 'https://melenchon2027.fr/programme/plans-thematiques/'
 
 export interface Hypothese {

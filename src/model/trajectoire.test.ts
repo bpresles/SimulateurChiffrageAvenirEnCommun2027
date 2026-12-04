@@ -136,10 +136,10 @@ describe('montée en charge, cycle conjoncturel et amortissement linéaire du st
     expect(stockBceAnnee(2032)).toBeCloseTo(236.971, 6)
     expect(stockBceAnnee(2035)).toBeCloseTo(56.971, 6)
     const tRup = trajectoiresPourParams(rupture)
-    // En Rupture, le gain nominal du gel BCE baisse de ~10,74 Md€ en 2030 à ~1,71 Md€ en 2035 (non indexé sur l'inflation)
-    expect(annee(tRup.effets, 2030).gelBce).toBeCloseTo(10.74, 2)
-    expect(annee(tRup.effets, 2032).gelBce).toBeCloseTo(7.13, 2)
-    expect(annee(tRup.effets, 2035).gelBce).toBeCloseTo(1.71, 2)
+    // En Rupture, le gain nominal du gel BCE (taux officiel BdF 0,68 %) baisse de ~2,43 Md€ en 2030 à ~0,39 Md€ en 2035 (non indexé sur l'inflation)
+    expect(annee(tRup.effets, 2030).gelBce).toBeCloseTo(2.43, 2)
+    expect(annee(tRup.effets, 2032).gelBce).toBeCloseTo(1.61, 2)
+    expect(annee(tRup.effets, 2035).gelBce).toBeCloseTo(0.39, 2)
     const p35 = annee(tRup.programme, 2035)
     expect(p35.detteHorsBcePct).toBeCloseTo(((p35.dette - stockBceAnnee(2035)) / p35.pib) * 100, 9)
   })
@@ -267,7 +267,7 @@ describe('contenu en importations FBCF (32,3 %, S37), surchauffe > 1,2 % PIB et 
 
   it('garde-fou : non-cumul effet d’offre (r = 2 % sur 45 % d’ajout capacitaire) et report de la demande (α = 0,45)', () => {
     expect(Object.keys(SUBSTITUTION_IMPORTS).sort()).toEqual(FILIERES.map((f) => f.id).sort())
-    expect([...FILIERES_SUBSTITUTION].sort()).toEqual(['agri', 'auto', 'industrie', 'mer', 'numerique'])
+    expect([...FILIERES_SUBSTITUTION].sort()).toEqual(['agri', 'auto', 'industrie', 'mer', 'numerique', 'textile'])
     const d = trajectoiresPourParams({ ...complet, substitutionImports: 0 })
     expect(annee(d.effets, 2032).deltaPibOffre).toBeCloseTo(0.02 * 0.45 * annee(d.effets, 2032).capital, 9)
     const dAvecSub = trajectoiresPourParams(complet)

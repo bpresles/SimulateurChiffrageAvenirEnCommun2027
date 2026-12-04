@@ -11,9 +11,11 @@
  * Les deux nomenclatures ne se recoupent pas exactement : les groupes sont une correspondance de travail entre domaines ROME
  * et familles FAP, pas une nomenclature officielle.
  *
- * REPARTITION_FILIERES est une HYPOTHÈSE DE TRAVAIL, NON SOURCÉE : aucune source ne décrit les métiers qu'occuperaient les
- * emplois de chaque filière. Elle est posée par cet outil d'après la nature de chaque filière, en part des emplois de la
- * filière (somme égale à 1 par filière), et pèse directement sur le résultat.
+ * REPARTITION_FILIERES est une HYPOTHÈSE DE TRAVAIL, NON SOURCÉE : les 11 filières du programme étant des agrégats
+ * programmatiques composites sans table de passage 1-à-1 avec les nomenclatures NAF × FAP de l'Insee ou de la DARES,
+ * aucune source officielle ne décrit les métiers exacts qu'occuperaient leurs emplois. Elle est posée par cet outil
+ * d'après la nature de chaque filière, en part des emplois de la filière (somme égale à 1 par filière), et pèse
+ * directement sur le résultat.
  */
 export interface GroupeMetiers {
   id: string
@@ -46,6 +48,7 @@ export const GROUPES_METIERS: readonly GroupeMetiers[] = [
   { id: 'navigants-maritimes', libelle: 'Navigants maritimes (marins, pêche)', demandeursA: 2300, demandeursABC: 5500, projetsBmo: 6959, partDifficilePct: 53.4 },
   { id: 'informatique-telecoms', libelle: 'Informatique et télécoms', demandeursA: 73300, demandeursABC: 111100, projetsBmo: 43955, partDifficilePct: 49.9 },
   { id: 'recherche-publique', libelle: 'Recherche publique', demandeursA: 8900, demandeursABC: 13400, projetsBmo: 1050, partDifficilePct: 41.2 },
+  { id: 'textile-habillement', libelle: 'Textile, habillement, confection et cuir', demandeursA: 14800, demandeursABC: 26200, projetsBmo: 7192, partDifficilePct: 52.6 },
 ]
 
 /** Domaines ROME additionnés dans chaque groupe (DARES, S38). */
@@ -67,6 +70,7 @@ export const ROME_PAR_GROUPE: Readonly<Record<string, readonly string[]>> = {
   'navigants-maritimes': ['n31', 'n32'],
   'informatique-telecoms': ['m18'],
   'recherche-publique': ['k24'],
+  'textile-habillement': ['h24', 'b18'],
 }
 
 /** Familles professionnelles (FAP) additionnées dans chaque groupe (BMO 2026, S39). */
@@ -88,6 +92,7 @@ export const FAP_PAR_GROUPE: Readonly<Record<string, readonly string[]>> = {
   'navigants-maritimes': ['A3X40', 'A3X41', 'A3X90'],
   'informatique-telecoms': ['M1X80', 'M1X81', 'M2X90', 'M2X91', 'M2X92', 'M2X93'],
   'recherche-publique': ['N1X91'],
+  'textile-habillement': ['F0X30', 'F0X32', 'F0X33'],
 }
 
 /**
@@ -97,6 +102,7 @@ export const FAP_PAR_GROUPE: Readonly<Record<string, readonly string[]>> = {
 export const REPARTITION_FILIERES: Readonly<Record<string, Readonly<Record<string, number>>>> = {
   btp: { 'gros-oeuvre': 0.35, 'second-oeuvre': 0.45, 'encadrement-btp': 0.12, 'electricite-maintenance': 0.08 },
   auto: { 'mecanique-metaux': 0.3, 'industries-process': 0.2, 'electricite-maintenance': 0.2, 'methodes-rd-industrie': 0.2, 'logistique': 0.1 },
+  textile: { 'textile-habillement': 0.6, 'production-agricole': 0.15, 'industries-process': 0.1, 'methodes-rd-industrie': 0.05, 'logistique': 0.1 },
   energie: { 'electricite-maintenance': 0.35, 'second-oeuvre': 0.2, 'gros-oeuvre': 0.2, 'encadrement-btp': 0.1, 'methodes-rd-industrie': 0.05, 'mecanique-metaux': 0.1 },
   rail: { 'gros-oeuvre': 0.35, 'conducteurs-routiers': 0.15, 'ferroviaire': 0.1, 'electricite-maintenance': 0.15, 'mecanique-metaux': 0.1, 'encadrement-btp': 0.15 },
   eau: { 'gros-oeuvre': 0.45, 'second-oeuvre': 0.1, 'electricite-maintenance': 0.15, 'encadrement-btp': 0.15, 'espaces-verts-foret': 0.15 },

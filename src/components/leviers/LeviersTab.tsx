@@ -21,9 +21,9 @@ export function LeviersTab({ resultat }: { resultat: ResultatSimulation }) {
       <Carte>
         <h2 className="text-xl font-extrabold">Les quatre leviers monétaires et de dette envisagés</h2>
         <p className="mt-2 max-w-4xl text-sm text-ink-soft">
-          Le programme prévoit quatre mesures monétaires et de dette (S1, S6). Leur effet budgétaire est chiffré ici par le modèle, avec des hypothèses non sourcées, sauf la CADES (S6).
+          Le programme prévoit quatre mesures monétaires et de dette (S1, S6). Le montant de la CADES est issu du programme (S6) ; les trois autres leviers sont désormais calibrés sur des données et travaux de référence (taux fixe moyen officiel BdF 0,68 % S64 et évaluation OATi S65 pour le gel BCE ; programme AFT S55 et Altavilla et al. S66 pour le financement BCE ; France Assureurs S67, Reinhart &amp; Sbrancia S68 et Monnet S69 pour le circuit du Trésor).
           Cette page présente chacune d’elles, son montant brut, la façon dont ce simulateur la compte après correction, et son cadre juridique. Les ordres de grandeur sont
-          rattachés à leur source officielle lorsqu’elle existe, et marqués « à vérifier » sinon. Une évaluation juridique et économique indépendante est nécessaire avant toute conclusion.
+          rattachés à leur source officielle ou académique lorsqu’elle existe. Une évaluation juridique et économique indépendante est nécessaire avant toute conclusion.
         </p>
       </Carte>
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">

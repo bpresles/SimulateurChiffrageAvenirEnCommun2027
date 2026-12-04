@@ -13,7 +13,7 @@ import type { SimulationParams } from '../model/types'
 export type Onglet = 'simulateur' | 'filieres' | 'leviers' | 'matrice' | 'methodologie'
 export const ONGLETS: { id: Onglet; label: string }[] = [
   { id: 'simulateur', label: 'Simulateur' },
-  { id: 'filieres', label: '10 filières' },
+  { id: 'filieres', label: '11 filières' },
   { id: 'leviers', label: 'Leviers monétaires' },
   { id: 'matrice', label: 'Matrice détaillée' },
   { id: 'methodologie', label: 'Méthodologie et sources' },

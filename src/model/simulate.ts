@@ -24,6 +24,9 @@ export const OPTIONS_ORIGINE: ModelOptions = {
     fuiteFbcf: false,
   },
   tauxBonification: hv('tauxBonification'),
+  recettesAPBrut: 84,
+  basePrelevementsAP: 61 / 84,
+  roiScaleAn1: 0.42,
 }
 
 export const CLES_CORRECTIONS: CleCorrection[] = [
@@ -73,7 +76,7 @@ export function simuler(
   const ratioMult = mult / hv('multiplicateurRef')
 
   const agregat = agregerFilieres(params.percentile, mult, investissements, options.filieres)
-  const roiScale = AP ? 1 : hv('roiScaleAn1')
+  const roiScale = AP ? 1 : (options.roiScaleAn1 ?? hv('roiScaleAn1'))
 
   // Part des prêts du pôle public bancaire effectivement empruntée (appliquée dans le modèle corrigé).
   const x = c.fuiteFbcf ? Math.min(1, Math.max(0, pct(params.partPretsUtilisesPct))) : 1
@@ -96,23 +99,44 @@ export function simuler(
 
   // Recettes
   const recettesAn1 = hv('recettesAn1') * pct(params.recouvrementPct)
-  const recettesAPNominal = hv('recettesAP') * pct(params.recettesAnneePleinePct)
+  const recettesAPBrut = options.recettesAPBrut ?? hv('recettesAP')
+  const recettesAPNominal = recettesAPBrut * pct(params.recettesAnneePleinePct)
   const el = hv('recettesAPElasticiteBase')
   const recettesAP = AP ? recettesAPNominal * (el + (1 - el) * pct(params.recouvrementPct)) : 0
 
   // Retours (mis à l'échelle de l'investissement réalisé)
+  const k = hv('tauxRetourFiscalPib')
+  const baseInvest = investRealise * roiScale
   const retoursCourants =
     params.retoursCourantsBase * (AP ? 1 : hv('retoursCourantsAn1Ratio')) * ratioMult
-  const roiDirectFilieres = agregat.details.reduce((s, d) => s + d.direct * ratioReal(d), 0) * roiScale
+  let roiDirectFilieres: number
+  let roiIndirect: number
+  let importations: number
+  if (c.fuiteFbcf) {
+    roiDirectFilieres = baseInvest * Math.min(1, mult) * k
+    roiIndirect = baseInvest * Math.max(0, mult - 1) * k
+    const deltaPibBrut = baseInvest * mult
+    const deltaPibNetFbcf = deltaPibBrut * FACTEUR_FBCF_IMPORT
+    const seuilFbcfMd = (hv('seuilSurchauffeFbcfPct') / 100) * PIB_2030_REF
+    const deltaPibEffectif =
+      deltaPibNetFbcf > seuilFbcfMd
+        ? seuilFbcfMd + (hv('retentionSurchauffeFbcf') / 100) * (deltaPibNetFbcf - seuilFbcfMd)
+        : deltaPibNetFbcf
+    importations = (deltaPibBrut - deltaPibEffectif) * k
+  } else {
+    roiDirectFilieres = agregat.details.reduce((s, d) => s + d.direct * ratioReal(d), 0) * roiScale
+    roiIndirect = agregat.details.reduce((s, d) => s + d.indirect * ratioReal(d), 0) * roiScale
+    const importationsOrigine = Math.max(hv('fuiteImportMin'), (hv('fuiteImportSeuil') - mult) * hv('fuiteImportPente'))
+    importations = AP ? importationsOrigine : importationsOrigine * hv('fuiteImportAn1Ratio')
+  }
   const roiDirect = roiDirectFilieres + retoursCourants
-  const roiIndirect = agregat.details.reduce((s, d) => s + d.indirect * ratioReal(d), 0) * roiScale
   const coutsEvitesBruts = agregat.details.reduce((s, d) => s + d.evites * ratioReal(d), 0) * roiScale
   const coutsEvites = coutsEvitesBruts * (c.coutsEvites ? pct(params.partBudgetaireCoutsEvitesPct) : 1)
 
   // Effet récessif des prélèvements nouveaux
-  const basePrelevements = recettesAn1 + recettesAP * hv('basePrelevementsAP')
+  const basePrelevements = recettesAn1 + recettesAP * (options.basePrelevementsAP ?? hv('basePrelevementsAP'))
   const effetRecessif = c.effetRecessif
-    ? -(params.multiplicateurPrelevements * basePrelevements * hv('tauxRetourFiscalPib'))
+    ? -(params.multiplicateurPrelevements * basePrelevements * k)
     : 0
 
   // Leviers (gel BCE calé sur le stock amorti linéairement en 2030 ; CADES neutre par défaut en consolidé ;
@@ -135,14 +159,7 @@ export function simuler(
   const tresor = flechagePalierB + planchersPalierD
   const leviersTotal = gelBce + cadesComptee + primaire + tresor
 
-  // Frictions : fuite FBCF (Insee T13 32,3 % vs 22,0 %) et bonification
-  const importationsOrigine = Math.max(hv('fuiteImportMin'), (hv('fuiteImportSeuil') - mult) * hv('fuiteImportPente'))
-  const importations = c.fuiteFbcf
-    ? investRealise * roiScale * mult * (1 - FACTEUR_FBCF_IMPORT) * hv('tauxRetourFiscalPib')
-    : AP
-      ? importationsOrigine
-      : importationsOrigine * hv('fuiteImportAn1Ratio')
-
+  // Frictions : bonification (fuite FBCF déjà calculée avec les retours macro ci-dessus)
   const tauxBonif = options.tauxBonification ?? pct(params.tauxBonificationPct)
   const echelleBonif = c.bonification ? roiScale : 1
   const bonificationSansLevier = banqueRealisee * tauxBonif * echelleBonif
@@ -199,7 +216,6 @@ export function simuler(
     leviersTotal - frictionsTotal
 
   const retoursFilieres = roiDirectFilieres + roiIndirect + coutsEvites
-  const baseInvest = investRealise * roiScale
   const autofinancementPct = baseInvest > 0 ? (retoursFilieres / baseInvest) * 100 : 0
 
   return {

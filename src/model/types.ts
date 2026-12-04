@@ -74,6 +74,12 @@ export interface ModelOptions {
   gelBceBrut?: number
   /** Taux de bonification alternatif (ratio, ex. 0,08), pour figer le modèle d'origine. Sinon : paramètre des curseurs. */
   tauxBonification?: number
+  /** Recettes d'année pleine brutes (Md€/an) alternatives, pour figer le modèle d'origine (84). */
+  recettesAPBrut?: number
+  /** Part des recettes AP soumise à l'effet récessif alternative, pour figer le modèle d'origine (61/84). */
+  basePrelevementsAP?: number
+  /** Ratio de montée en charge des retours en An 1 alternatif, pour figer le modèle d'origine (0,42). */
+  roiScaleAn1?: number
   corrections: {
     bonification: boolean
     cades: boolean
