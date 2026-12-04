@@ -61,7 +61,7 @@ export function Presets({
       <p className="mb-3 text-xs text-ink-soft">
         Les trois préréglages appliquent la comptabilité consolidée (SEC 2010 / Maastricht, sans double compte de transferts internes entre administrations publiques),
         l’amortissement linéaire du stock BCE (−60 Md€/an en nominal) et la dynamique d’intérêts / spreads OAT. « Contraint par métiers » modélise les goulots par famille de métiers (DARES),
-        l’immigration de travail associée, les dépenses publiques des nouveaux habitants et la régularisation ; « Offre élastique » suppose les emplois pourvus sans tension sectorielle ni flux migratoire supplémentaire.
+        l’immigration de travail associée (canal offre θ_mig = 0,95), les dépenses publiques des nouveaux habitants et la régularisation ; « Offre élastique » suppose les emplois pourvus sans tension sectorielle ni flux migratoire supplémentaire.
         Déplacer un curseur manuel bascule automatiquement en mode <strong>Personnalisé</strong>.
       </p>
       <div className="grid grid-cols-1 gap-3 md:grid-cols-3">

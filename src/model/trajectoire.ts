@@ -11,10 +11,11 @@ import type { ModelOptions, ResultatSimulation, SimulationParams } from './types
  * Socle tendanciel (référence Insee 27/11/2026 S53 + Commission européenne automne 17/11/2026 S54) :
  * - PIB 2025 (2 991,1 Md€, S10) porté par la croissance réelle (+0,1 % en 2026 acquis après T3 à −0,2 %, +0,6 % en 2027,
  *   +1,4 % en 2028, +1,0 % en 2029, puis +1,05 %/an réglable à moyen terme → +1,03 %/an en moyenne 2027-2035) et le déflateur
- *   du PIB (1,66 % en 2026, 1,53 % en 2027, 2,48 % en 2028, puis 1,5 %/an réglable dès 2029).
+ *   du PIB (1,66 % en 2026, 1,53 % en 2027, 2,48 % en 2028, puis cible officielle BCE 2,0 %/an réglable dès 2029, S58).
  * - Recettes publiques de base : 52,2 % du PIB ; dépenses primaires 55,1 % en 2026 puis 54,6 % dès 2027 ; intérêts tendanciels
- *   2,6 % (2026), 3,0 % (2027), 3,3 % (2028-2035) → déficit tendanciel −5,5 % (2026), −5,4 % (2027), −5,7 % (2028-2035) ;
- *   dette fin 2026 : 119,2 % du PIB → 133,3 % en 2032 et 140,3 % en 2035 sans réforme.
+ *   2,6 % (2026), 3,0 % (2027), 3,3 % (2028) puis endogènes dès 2029 par renouvellement du stock (maturité 8,5 ans, μ = 0,118)
+ *   au taux OAT de marché (DSM 2025 S58 / PFL 2026 S59) → déficit tendanciel −5,5 % (2026), −5,4 % (2027), −5,7 % (2028),
+ *   −6,12 % (2030), −6,47 % (2032), −6,93 % (2035) ; dette fin 2026 : 119,2 % → 133,0 % en 2032 et 141,2 % en 2035.
  * - Charge d'intérêts au taux marginal OAT (4,0 % → 3,6 % en tendanciel) : écart de dette cumulé et achats de titres hors déficit
  *   (Engie ~47,9 Md€ en 2028, demi-année à l'émission) valorisés au taux marginal OAT de marché ; renouvellement du stock de base
  *   au rythme μ = 0,118 (maturité AFT 8,5 ans, S55). Spreads OAT symétriques (Laubach S56 / Borgy et al. S57 : 2,5 bps/pt dette,
@@ -75,7 +76,7 @@ export interface EffetAnnuel {
   annee: number
   /** Coefficient conjoncturel appliqué au multiplicateur (1 en 2026-2028, puis atténué jusqu'à 0,85 en 2035). */
   facteurCycle: number
-  /** Surcroît de PIB dû au programme (somme des six composantes suivantes). */
+  /** Surcroît de PIB dû au programme (somme des sept composantes suivantes). */
   deltaPib: number
   /** Effet de demande des investissements des filières : investissement × multiplicateur × cycle × ratio FBCF. */
   deltaPibFilieres: number
@@ -88,6 +89,8 @@ export interface EffetAnnuel {
   deltaPibSubstitution: number
   /** Surcroît de PIB dû à l'écart de prix de l'électricité (effet de niveau, années concernées seulement). */
   deltaPibElectricite: number
+  /** Canal offre migratoire (θ_mig = 0,95, lissage 0,85) sur l'expansion nette de population active (Ortega & Peri / FMI / d'Albis). */
+  deltaPibMigration: number
   /** Électricité : minoration du VNU du scénario sans programme (€/MWh consommé, euros 2027). */
   electriciteMinorationVnu: number
   /** Électricité : gain par MWh g = max(0, e − marge − minoration) (€/MWh, euros 2027). */
@@ -191,12 +194,12 @@ const DEPENSES_PRIMAIRES_SOCLE_PCT: Readonly<Record<number, number>> = {
 }
 const DEPENSES_PRIMAIRES_SOCLE_SUITE = 54.6
 
-/** Charge d'intérêts tendancielle en % du PIB (Commission européenne S54 : 2,6 % en 2026, 3,0 % en 2027, 3,3 % dès 2028). */
+/** Charge d'intérêts tendancielle fixée en % du PIB pour 2026-2028 (Commission européenne S54) ; endogène dès 2029 (DSM 2025 / PFL 2026). */
 const INTERETS_SOCLE_PCT: Readonly<Record<number, number>> = {
   2026: 2.6,
   2027: 3.0,
+  2028: 3.3,
 }
-const INTERETS_SOCLE_SUITE = 3.3
 
 /** Taux marginal OAT 10 ans tendanciel (%) : 4,0 % (2026-2027), 3,8 % (2028), 3,7 % (2029), 3,6 % (2030-2035). */
 export const TAUX_OAT_SOCLE_PCT: Readonly<Record<number, number>> = {
@@ -215,7 +218,7 @@ export interface HypothesesMacro {
   croissanceLongTermePct: number
   /** Déflateur du PIB des années prévues (2026-2028 par défaut). */
   deflateurPrevuPct?: Readonly<Record<number, number>>
-  /** Déflateur du PIB de moyen terme (à partir de 2029 par défaut, 1,5 %/an). */
+  /** Déflateur du PIB de moyen terme (à partir de 2029 par défaut, 2,0 %/an cible BCE). */
   inflationPct: number
   /** Écart entre la croissance des dépenses primaires tendancielles et celle du PIB tendanciel, en point par an. */
   ecartDepensesPct: number
@@ -371,9 +374,9 @@ export interface ComposantesProgramme {
   investissement: number
   /** Part de cet investissement réalisée par les filières de biens échangeables (base du report de la demande). */
   investissementSubstitution: number
-  /** Surcroît de PIB des dépenses courantes : retours courants ÷ taux de retour fiscal (0,35). */
+  /** Surcroît de PIB des dépenses courantes : retours courants ÷ taux de retour fiscal (0,47). */
   pibDepensesCourantes: number
-  /** Perte de PIB due aux prélèvements : effet récessif ÷ taux de retour fiscal (0,35). */
+  /** Perte de PIB due aux prélèvements : effet récessif ÷ taux de retour fiscal (0,47). */
   pibRecessif: number
   coutsEvites: number
   /** Réaffectation CADES comptée dans le solde (ventilée côté recettes publiques ; 0 par défaut). */
@@ -530,15 +533,18 @@ interface SocleAnnuel {
 }
 
 /**
- * Calcule le socle tendanciel exact 2026-2035 (Commission européenne automne 17/11/2026 S54 + Insee 27/11/2026 S53) :
+ * Calcule le socle tendanciel exact 2026-2035 (Commission européenne automne 17/11/2026 S54 + Insee 27/11/2026 S53 + DSM 2025 S58) :
  * - 2026 : recettes 52,2 %, dépenses primaires 55,1 %, intérêts 2,6 % → déficit 5,5 %, dette 119,2 %, OAT 4,0 % ;
  * - 2027 : primaires 54,6 %, intérêts 3,0 % → déficit 5,4 %, dette 122,1 %, OAT 4,0 % ;
- * - 2028-2035 : primaires 54,6 %, intérêts 3,3 % → déficit 5,7 %, dette 133,3 % (2032) et 140,3 % (2035), OAT 3,8 % → 3,6 %.
+ * - 2028 : primaires 54,6 %, intérêts 3,3 % → déficit 5,7 %, dette 123,2 %, OAT 3,8 % ;
+ * - 2029-2035 : primaires 54,6 %, déflateur 2,0 % (cible BCE), intérêts endogènes par renouvellement AFT (μ = 0,118)
+ *   au taux OAT de marché → déficit 6,12 % (2030), 6,47 % (2032), 6,93 % (2035) et dette 133,0 % (2032), 141,2 % (2035).
  */
 function calculerSocleTendanciel(m: HypothesesMacro): SocleAnnuel[] {
   const tauxRecettes = hv('tauxRecettesPubliques') / 100
   const facteurEcart = 1 + m.ecartDepensesPct / 100
   const dette2026Pct = hv('dette2026Pct')
+  const mu = hv('muRenouvellement')
 
   const out: SocleAnnuel[] = []
   let dettePrec = 0
@@ -552,11 +558,22 @@ function calculerSocleTendanciel(m: HypothesesMacro): SocleAnnuel[] {
     const recettes0 = tauxRecettes * pib0
     const depPrimPct = DEPENSES_PRIMAIRES_SOCLE_PCT[annee] ?? DEPENSES_PRIMAIRES_SOCLE_SUITE
     const depensesPrimaires0 = (depPrimPct / 100) * pib0 * Math.pow(facteurEcart, annee - 2026)
-    const interetsPct = INTERETS_SOCLE_PCT[annee] ?? INTERETS_SOCLE_SUITE
-    const interets0 = (interetsPct / 100) * pib0
+    const tauxOat0 = tauxOatSocleAnneePct(annee)
+    const interetsFixesPct = INTERETS_SOCLE_PCT[annee]
+    let interets0: number
+    if (interetsFixesPct !== undefined) {
+      interets0 = (interetsFixesPct / 100) * pib0
+    } else {
+      const prev = out[idx - 1]
+      const prev2 = idx >= 2 ? out[idx - 2] : prev
+      const partAncienne =
+        dettePrec > 0 ? Math.min(1, Math.max(0, ((1 - mu) * prev2.dette0) / dettePrec)) : 0
+      const tauxApparentCourant =
+        partAncienne * prev.tauxApparent0 + (1 - partAncienne) * tauxOat0
+      interets0 = (tauxApparentCourant / 100) * dettePrec
+    }
     const depenses0 = depensesPrimaires0 + interets0
     const solde0 = recettes0 - depenses0
-    const tauxOat0 = tauxOatSocleAnneePct(annee)
     const dette0 = idx === 0 ? (dette2026Pct / 100) * pib0 : dettePrec - solde0
     const tauxApparent0 = idx === 0 ? hv('tauxApparent2026') : dettePrec > 0 ? (interets0 / dettePrec) * 100 : hv('tauxApparent2026')
 
@@ -608,6 +625,8 @@ export function calculerTrajectoire(
   const gelBaseNominal = hv('gelBceBase2026Nominal')
   const popActiveDepart = hv('populationActive')
   const chomeursDepart = (hv('tauxChomage2026') / 100) * popActiveDepart
+  const thetaMig = hv('elasticitePibMigration')
+  const lissageMig = hv('lissageMigration')
   const cycleActif = m.attenuationCycle ?? true
   const ecretementFbcfActif = m.ecretementSurchauffeFbcf ?? true
   const programmeActif = an1.depenses > 0 || ap.depenses > 0 || an1.prelevements > 0 || ap.prelevements > 0 || ap.investissement > 0
@@ -628,6 +647,7 @@ export function calculerTrajectoire(
   let capital2027 = 0
   let capitalSubstitution2027 = 0
   let migrantsPrec = 0
+  let deltaPopActiveMigLisse = 0
 
   for (let idx = 0; idx < ANNEES.length; idx++) {
     const annee = ANNEES[idx]
@@ -699,8 +719,21 @@ export function calculerTrajectoire(
     const elec = effetElectricite(annee, mesures, prix)
     const deltaPibElectricite = elec.deltaPib
 
+    // Canal offre migratoire (Ortega & Peri S62 / FMI Jaumotte et al. S62 / d'Albis et al. S63) :
+    // élasticité θ_mig = 0,95 appliquée à l'expansion nette de la population active (lissage rapide 0,85).
+    const deltaPopActiveMigCible = bilan.travailleursImmigres / popActiveDepart
+    deltaPopActiveMigLisse =
+      (1 - lissageMig) * deltaPopActiveMigLisse + lissageMig * deltaPopActiveMigCible
+    const deltaPibMigration = thetaMig * deltaPopActiveMigLisse * pib0
+
     const deltaPib =
-      deltaPibFilieres + deltaPibDepensesCourantes + deltaPibRecessif + deltaPibOffre + deltaPibSubstitution + deltaPibElectricite
+      deltaPibFilieres +
+      deltaPibDepensesCourantes +
+      deltaPibRecessif +
+      deltaPibOffre +
+      deltaPibSubstitution +
+      deltaPibElectricite +
+      deltaPibMigration
     const pib = pib0 + deltaPib
 
     // Recettes & dépenses primaires du programme
@@ -813,6 +846,7 @@ export function calculerTrajectoire(
       deltaPibOffre,
       deltaPibSubstitution,
       deltaPibElectricite,
+      deltaPibMigration,
       electriciteMinorationVnu: elec.minorationVnu,
       electriciteGainMwh: elec.gainParMwh,
       electriciteBaisseFacture: elec.baisseFacture,

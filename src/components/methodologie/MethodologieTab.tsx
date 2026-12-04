@@ -26,7 +26,7 @@ const CORRECTIONS: Record<CleCorrection, { titre: string; texte: string }> = {
   },
   effetRecessif: {
     titre: 'Effet récessif des prélèvements nouveaux',
-    texte: 'Le modèle d’origine ignorait l’effet sur l’activité des prélèvements nouveaux (hors bascule des mutuelles), alors qu’il comptait les retours de l’investissement. Effet symétrique, avec un taux de retour fiscal de 0,35.',
+    texte: 'Le modèle d’origine ignorait l’effet sur l’activité des prélèvements nouveaux (hors bascule des mutuelles), alors qu’il comptait les retours de l’investissement. Effet symétrique, avec un taux de retour fiscal recalé à 0,47 (semi-élasticité CE / OCDE / PFL 2026, S59).',
   },
   spreadDynamique: {
     titre: 'Spreads OAT dynamiques (remplacement du forfait de 11 Md€)',
@@ -75,11 +75,11 @@ export function MethodologieTab({ modele }: { modele: Modele }) {
           Vérification des documents du programme effectuée le {DATE_VERIFICATION} sur melenchon2027.fr ; socle macroéconomique mis à niveau le {DATE_SOCLE_MACRO}.
           <strong> Sources officielles :</strong> cadrage budgétaire 2027 (S1), livrets BTP/logement (S2) et automobile (S3), ressources du pôle public bancaire (S4),
           montant de la CADES (S6), titres publics français détenus par l’Eurosystème (S8, S9, 597,0 Md€ au 31/10/2026 ; S7 Banque de France), comptes nationaux Insee 2025 (S10, S11),
-          comptes nationaux trimestriels détaillés T3 2026 du 27/11/2026 (S53 : T3 révisé à −0,2 %, récession technique, acquis 2026 à +0,1 %), prévisions d’automne 2026 de la Commission européenne (S54 : charge d’intérêts 2,6 % PIB en 2026),
+          comptes nationaux trimestriels détaillés T3 2026 du 27/11/2026 (S53 : T3 révisé à −0,2 %, récession technique, acquis 2026 à +0,1 %), prévisions d’automne 2026 de la Commission européenne (S54 : 2026-2028) et Debt Sustainability Monitor 2025 (S58 : déflateur cible BCE 2,0 %/an dès 2029 et intérêts tendanciels endogènes),
           PLF 2027 (S14), maturité moyenne AFT de 8,5 ans (S55), chômage BIT T3 2026 à 8,2 % et population active (S51, S52), contenu en importations de la demande finale (22 %, S18) et de la FBCF (32,3 %, S37), demandeurs d’emploi DARES (S38).
-          <strong> Hypothèses de modélisation :</strong> bloc dynamique d’intérêts au taux marginal OAT et spreads symétriques calibrés sur Laubach 2009 (S56) et Borgy et al. 2011 (S57), amortissement linéaire nominal du stock BCE (−60 Md€/an),
+          <strong> Hypothèses de modélisation :</strong> bloc dynamique d’intérêts au taux marginal OAT et spreads symétriques calibrés sur Laubach 2009 (S56) et Borgy et al. 2011 (S57), stabilisateurs automatiques recalés sur le Public Finance Lab 2026 (~0,57 pt de solde par pt de PIB, 47 centimes par euro, S59), recouvrement An 1 intégrant Capelle-Blancard 2024 sur la TTF (50 %, S60) et DGFiP 2025 sur la fraude fiscale (45 %, S61), amortissement linéaire nominal du stock BCE (−60 Md€/an),
           neutralité comptable consolidée SEC 2010 / Maastricht (CADES = 0 Md€), séparation juridique Paliers B et D, taux d’emprunt réel du pôle bancaire (60 % en Médian/Rupture, repère Funcas S19), montée en charge 10 ans, frontière investissement productif vs substitution (45 % à 2 %/an net, Pisani-Ferry &amp; Mahfouz S17 / DG Trésor S35),
-          atténuation conjoncturelle du multiplicateur (−25 % de 2029 à 2035), écrêtement surchauffe FBCF (&gt; 1,2 % PIB, S37), électricité régulée (S20–S30), rachat d’Engie portant intérêt (S28, S29) et module main-d’œuvre/immigration/régularisation (S40–S50).
+          atténuation conjoncturelle du multiplicateur (−25 % de 2029 à 2035), écrêtement surchauffe FBCF (&gt; 1,2 % PIB, S37), électricité régulée (S20–S30), rachat d’Engie portant intérêt (S28, S29) et module main-d’œuvre/immigration/régularisation incluant le canal offre migratoire (θ_mig = 0,95, S40–S50, S62, S63).
           <strong> Estimations IA (hypothèses non sourcées) :</strong> montants des 8 autres filières, retours sectoriels (directs, indirects, coûts évités), emplois hors livrets, montants bruts des leviers monétaires hors CADES et montants d’année pleine.
         </p>
       </Avertissement>
@@ -151,19 +151,19 @@ export function MethodologieTab({ modele }: { modele: Modele }) {
         </p>
         <Eq>{`Invest. réalisé  = Σ (invest_f − (1 − x) × banque_f)       (subventions État inchangées à 100 %)
 Dépenses         = 81,7 + (AP ? max(0 ; État_filières − 10) + 85 : 0)
-Recettes cadrage = 106,4 × recouvrement                     (80,5 % en Médian/Rupture)
-Recettes AP      = AP ? 84 × recettesAP% × (0,85 + 0,15 × recouvrement) : 0  (86 % → ~83,5 % effectif)
-Retours courants = base × (AP ? 1 : 10,5/14) × ratio        (base = 21 Md€ : ~0,55 An 1 / 0,36 AP)
+Recettes cadrage = 106,4 × recouvrement                     (78,5 % en Médian/Rupture : TTF 50 %, fraude 45 %)
+Recettes AP      = AP ? 84 × recettesAP% × (0,85 + 0,15 × recouvrement) : 0  (86 % → ~83,2 % effectif)
+Retours courants = base × (AP ? 1 : 10,5/14) × ratio        (base = 28 Md€ : ~0,55 An 1 / 0,36 AP à 47 %)
 ROI direct       = Σ (direct_f × réalisé_f/invest_f) × échelle + retours courants  (échelle = AP ? 1 : 0,42)
 ROI indirect     = Σ (indirect_f × réalisé_f/invest_f) × échelle
 Coûts évités     = Σ (évités_f × réalisé_f/invest_f) × échelle × part budgétaire
-Effet récessif   = − 0,22 × (Recettes cadrage + Recettes AP × 61/84) × 0,35
+Effet récessif   = − 0,22 × (Recettes cadrage + Recettes AP × 61/84) × 0,47
 Stock BCE(t)     = max(0 ; 597,0 − 60 × (t − 2026))         (357,0 Md€ en 2030 ; 237,0 en 2032 ; 57,0 en 2035)
 Gel BCE(t)       = rampeAP × (18,23 ÷ 1,015) × (Stock BCE(t) ÷ 597,0) × gel   (nominal, non indexé ; ~10,7 Md€ en 2030, ~1,7 Md€ en 2035)
 CADES consolidée = 0 par défaut (SEC 2010 / Maastricht) ; 19 × cades si option pédagogique cochée
 BCE hors gel     = (5,5 × primaire_D + 1,0 × secondaire_B) × (AP ? 1 : 0,5)
 Circuit Trésor   = (3,5 × fléchage_B + 5,0 × planchers_D) × (AP ? 1 : 0,5)
-Fuite FBCF       = Invest. réalisé × échelle × mult × (1 − (1 − 32,3 %)/(1 − 22,0 %)) × 0,35
+Fuite FBCF       = Invest. réalisé × échelle × mult × (1 − (1 − 32,3 %)/(1 − 22,0 %)) × 0,47
 Bonification     = Banque réalisée × taux × (1 − primaire_D) × échelle   (taux : 0 % par défaut)
 Spread OAT (pts) = sensSpread × clamp(0,025×Δdette + 0,015×Δ(dette−130)+ + 0,18×Δdéf + Canal1 + Canal2 ; −0,35 ; 2,50) × partMarchePrive
                    Canal 1 (> +0,8 pt déf. prim.) : min(0,45 ; 0,35×(ΔdéfPrim−0,8)) ; Canal 2 (conflit UE en Médian) : ≤ +0,35 ;
@@ -175,9 +175,9 @@ Solde (statique) = Recettes − Dépenses + ROI direct + ROI indirect + Coûts �
           <strong>Socle tendanciel 2026-2035 (référence {DATE_SOCLE_MACRO}).</strong> PIB⁰<sub>t</sub> = PIB⁰<sub>t−1</sub> × (1 + g<sub>t</sub>)(1 + π<sub>t</sub>), avec
           PIB⁰<sub>2025</sub> = 2 991,1 Md€ (Insee, S10), g<sub>2026</sub> = +0,1 % (acquis après T3 révisé à −0,2 %, récession technique, Insee S53),
           g<sub>2027</sub> = +0,6 %, g<sub>2028</sub> = +1,4 % (Commission européenne automne 17/11/2026, S54), g<sub>2029</sub> = +1,0 % puis g<sub>t</sub> = +1,05 %/an de 2030 à 2035 (réglable ; moyenne 2027-2035 : +1,03 %/an),
-          et déflateur du PIB π<sub>t</sub> = 1,66 % (2026), 1,53 % (2027), 2,48 % (2028, déduit des ratios CE S54), puis 1,5 %/an dès 2029 (réglable).
-          Recettes⁰ = 52,2 % du PIB (S11) ; dépenses primaires⁰ = 55,1 % (2026) puis 54,6 % dès 2027 ; intérêts⁰ = 2,6 % (2026), 3,0 % (2027) puis 3,3 % dès 2028 → déficit tendanciel de −5,5 % (2026), −5,4 % (2027) et −5,7 % (2028-2035).
-          Dette⁰ fin 2026 = 119,2 % du PIB (CE S54), passant à 133,3 % en 2032 et 140,3 % du PIB en 2035 sans réforme ; chômage BIT = 8,2 % (S51), taux d’épargne = 17,9 % et TUC = 81,5 % (S53).
+          et déflateur du PIB π<sub>t</sub> = 1,66 % (2026), 1,53 % (2027), 2,48 % (2028, déduit des ratios CE S54), puis cible officielle BCE de 2,0 %/an dès 2029 (réglable, S58).
+          Recettes⁰ = 52,2 % du PIB (S11) ; dépenses primaires⁰ = 55,1 % (2026) puis 54,6 % dès 2027 ; intérêts⁰ = 2,6 % (2026), 3,0 % (2027), 3,3 % (2028) puis endogènes dès 2029 par renouvellement du stock (maturité 8,5 ans, μ = 0,118) au taux OAT de marché → déficit tendanciel de −5,5 % (2026), −5,4 % (2027), −5,7 % (2028), puis −6,12 % (2030), −6,47 % (2032) et −6,93 % (2035, cohérent avec DSM 2025 S58 et PFL 2026 S59).
+          Dette⁰ fin 2026 = 119,2 % du PIB (CE S54), passant à 133,0 % en 2032 et 141,2 % du PIB en 2035 sans réforme ; chômage BIT = 8,2 % (S51), taux d’épargne = 17,9 % et TUC = 81,5 % (S53).
         </p>
 
         <p className="mt-2 text-sm text-ink-soft">
@@ -220,8 +220,9 @@ Solde (statique) = Recettes − Dépenses + ROI direct + ROI indirect + Coûts �
           <strong>Main-d’œuvre, immigration de travail, régularisation et chômage (BIT).</strong> Départ à 8,2 % de chômage BIT (Insee T3 2026, S51) sur 31,83 millions d’actifs (S52).
           Lorsque le module propre au simulateur est actif (par défaut), les emplois directs des filières soumis à contrainte par groupe de métiers (17 groupes ROME, DARES 09/2026 S38, k = 25 % mobilisables)
           que les chômeurs du métier ne pourvoient pas sont couverts par une immigration de travail (φ = 100 %, 0,7 actif par migrant net S42 ; dépense publique variable de 21 300 € par habitant en euros 2025, OCDE S45–S46),
+          tandis que l’expansion nette de population active alimente le canal offre migratoire sur le PIB potentiel (θ<sub>mig</sub> = 0,95, lissage 0,85, Ortega &amp; Peri / FMI S62, d’Albis et al. S63 : ΔPIB<sub>mig</sub> = 0,95 × ΔpopActiveLissée × PIB⁰, générant 47 % de recettes publiques induites),
           et la régularisation de 410 000 personnes à partir de 2028 rapporte 61,9 % × 55 % × 14 570 € par personne (S44, S45, S48–S50).
-          Le sélecteur « Marché du travail : Offre élastique » désactive ce bloc (goulot métiers, dépenses nouveaux habitants et régularisation) afin d’isoler le pur effet budgétaire et macroéconomique sans tension sectorielle sur la main-d’œuvre.
+          Le sélecteur « Marché du travail : Offre élastique » désactive ce bloc (goulot métiers, canal offre migratoire, dépenses nouveaux habitants et régularisation) afin d’isoler le pur effet budgétaire et macroéconomique sans tension sectorielle sur la main-d’œuvre.
         </p>
       </Carte>
 
@@ -273,12 +274,12 @@ Solde (statique) = Recettes − Dépenses + ROI direct + ROI indirect + Coûts �
       <Carte titre="Principales mises à niveau par rapport au modèle d’origine">
         <Tableau legende="Mises à niveau par rapport au modèle d’origine et à la version précédente" colonnes={['Domaine', 'Avant', 'Après (mise à niveau du 27/11/2026)']}>
           {[
-            ['Socle macro 2026-2035', 'Croissance 0,4 / 0,9 / 1,2 % ; dette 2026 à 119,3 % (08/11/2026)', 'T3 2026 à −0,2 % (Insee 27/11/2026, S53), acquis 2026 +0,1 %, +0,6 % (2027), +1,4 % (2028), +1,0 % (2029), +1,05 %/an dès 2030 (+1,03 %/an moy.), dette 119,2 % fin 2026 → 133,3 % (2032) et 140,3 % (2035)'],
+            ['Socle macro 2026-2035', 'Croissance 0,4 / 0,9 / 1,2 % ; dette 2026 à 119,3 % (08/11/2026)', 'T3 2026 à −0,2 % (Insee 27/11/2026, S53), acquis 2026 +0,1 %, +0,6 % (2027), +1,4 % (2028), +1,0 % (2029), +1,05 %/an dès 2030 (+1,03 %/an moy.), déflateur cible BCE 2,0 % dès 2029 (S58), intérêts tendanciels endogènes dès 2029 (déficit 6,5 % en 2032, 6,9 % en 2035), dette 119,2 % fin 2026 → 133,0 % (2032) et 141,2 % (2035)'],
             ['Comptabilité consolidée (CADES)', 'Comptée (+19 Md€) par défaut dans le solde public', 'Neutralité SEC 2010 / Maastricht (0 Md€) par défaut dans les 3 préréglages ; option pédagogique marquée « Hors norme Maastricht / double compte consolidé »'],
             ['Intérêts et spreads OAT', 'dette_t = dette_{t−1} − solde_t sans intérêts sur les écarts + forfait spread 11 Md€', 'Écarts de dette et Engie (demi-année à l’émission) au taux marginal OAT (4,0 % → 3,6 %), renouvellement AFT (μ = 0,118, S55) et spreads symétriques Laubach (S56) / Borgy et al. (S57) avec partMarchePrive = 0,60'],
             ['Stock détenu par la BCE', 'Gain constant jusqu’en 2035 sur stock figé (597 Md€ ou 750 Md€)', 'Amortissement linéaire nominal (−60 Md€/an, non indexé sur l’inflation) : 357,0 Md€ en 2030, 237,0 Md€ en 2032 et 57,0 Md€ en 2035'],
-            ['Préréglages, Paliers B/D et prêts x', '5 scénarios, x = 100 % par défaut, défaut = Programme complet', '3 préréglages canoniques (Scénario médian par défaut, Rupture / Révision des traités, Programme à 100 %) ; Paliers B/D séparés ; x = 60 % en Médian/Rupture ; recouvrement pondéré (80,5 % / 86 %) ; support ?scenario='],
-            ['FBCF, capacité productive et cycle', 'Fuite commerciale ad hoc (1,85 − mult) × 8 ; multiplicateur fixe', 'Contenu importé FBCF 32,3 % (S37) + écrêtement surchauffe > 1,2 % PIB (68 %) ; 45 % d’ajout capacitaire net à 2 %/an (S17, S35) ; atténuation conjoncturelle (−25 % vers 2035)'],
+            ['Préréglages, Paliers B/D et prêts x', '5 scénarios, x = 100 % par défaut, défaut = Programme complet', '3 préréglages canoniques (Scénario médian par défaut, Rupture / Révision des traités, Programme à 100 %) ; Paliers B/D séparés ; x = 60 % en Médian/Rupture ; recouvrement pondéré (78,5 % / 86 %, dont TTF 50 % S60 et fraude 45 % S61) ; support ?scenario='],
+            ['Stabilisateurs, FBCF et cycle', 'Retour fiscal 35 % ; fuite commerciale ad hoc (1,85 − mult) × 8 ; multiplicateur fixe', 'Stabilisateurs recalés à 47 centimes/€ de PIB (semi-élasticité ~0,57 pt, PFL 2026 S59) ; contenu importé FBCF 32,3 % (S37) + écrêtement surchauffe > 1,2 % PIB (68 %) ; 45 % d’ajout capacitaire net à 2 %/an (S17, S35) ; atténuation conjoncturelle (−25 % vers 2035)'],
             ['Cadrage An 1 et livrets (08/11/2026)', 'Quotient conjugal 10 Md€ en trop ; écarts BTP/auto', 'Sommes exactes S1 (81,7 dépenses, 106,4 recettes), S2 (BTP 48,46 Md€, 300k emplois), S3 (Auto 4,47 Md€, 40k emplois)'],
           ].map(([a, b, c]) => (
             <tr key={a} className="border-b border-line/70 align-top">
@@ -311,7 +312,7 @@ Solde (statique) = Recettes − Dépenses + ROI direct + ROI indirect + Coûts �
         <ul className="list-disc space-y-1.5 pl-5 text-sm text-ink-soft">
           <li>La plupart des montants d’année pleine et 8 filières sur 10 restent des hypothèses non sourcées (estimations IA) ; les résultats en héritent et ne constituent pas une prévision.</li>
           <li>Bloc d’intérêts et spreads OAT : la courbe des taux est résumée par un taux OAT marginal unique et une durée de vie moyenne constante (8,5 ans), sans structure par terme détaillée ni boucle endogène inflation / taux directeurs de la BCE ; en cas de rupture des traités, la réaction réelle des marchés financiers pourrait être non linéaire au-delà de la prime calibrée sur Borgy et al. (S57).</li>
-          <li>Déflateur du PIB exogène réglable (1,5 %/an dès 2029) : l’outil ne modélise pas de courbe de Phillips ni de boucle prix-salaires endogène (qui, dans un modèle macroéconométrique complet, dilue légèrement le ratio dette/PIB nominal en cas de surcroît d’inflation) et n’intègre pas non plus le stabilisateur automatique des dépenses d’indemnisation chômage (Unédic) ni de rétroaction des taux d’intérêt sur la demande.</li>
+          <li>Déflateur du PIB exogène réglable (2,0 %/an dès 2029, cible BCE) : l’outil ne modélise pas de courbe de Phillips ni de boucle prix-salaires endogène (qui, dans un modèle macroéconométrique complet, dilue légèrement le ratio dette/PIB nominal en cas de surcroît d’inflation) et n’intègre pas non plus le stabilisateur automatique des dépenses d’indemnisation chômage (Unédic) ni de rétroaction des taux d’intérêt sur la demande.</li>
           <li>Électricité à prix régulé : gratuité des premiers kWh, recettes d’exportation (~92 TWh, S23), risque juridique UE et indemnisation éventuelle des fournisseurs alternatifs non chiffrés ; aucune baisse du prix du gaz modélisée.</li>
           <li>Rachat d’Engie (~47,9 Md€ en 2028) : désormais porteur d’intérêts au taux OAT courant, mais évalué hors prime de contrôle (sources de marché secondaires S28, S29) et sans comptabilisation des dividendes futurs d’Engie.</li>
           <li>Main-d’œuvre, immigration et chômage : emplois non sourcés pour 8 filières sur 10, répartition par métiers (17 groupes ROME) hypothétique, réserve de chômeurs figée au stock 09/2026 sans mobilité inter-métiers ni halo du chômage ; droits sociaux nouvellement ouverts par la régularisation non chiffrés faute de source.</li>

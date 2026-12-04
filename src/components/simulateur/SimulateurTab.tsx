@@ -85,7 +85,7 @@ function NoteChomage({ t, modulesActifs }: { t: Trajectoires; modulesActifs: boo
       Départ au niveau du 3<sup>e</sup> trimestre 2026 ({fmtPct(debut.tauxChomagePct)}, Insee S51) sur {fmtNombre(hv('populationActive') / 1e6, 2)} M d’actifs (S52).
       En {fin.annee}, les filières pourvoient {fmtNombre(pourvusChomeurs, 0)} emplois par des chômeurs
       {modulesActifs
-        ? ` et ${fmtNombre(immigres, 0)} par des travailleurs immigrés (qui s’ajoutent à la population active)`
+        ? ` et ${fmtNombre(immigres, 0)} par des travailleurs immigrés (qui s’ajoutent à la population active et soutiennent le PIB potentiel, θ_mig = 0,95)`
         : ' (offre de travail élastique : sans goulot par métier ni immigration supplémentaire)'}
       , ramenant le taux de chômage BIT à {fmtPct(fin.tauxChomagePct)} ({fmtNombre(ecart, 1, true)} {unite}).
     </>
@@ -113,7 +113,7 @@ function NoteDepenses({ t }: { t: Trajectoires }) {
   const unite = Math.abs(ecart) < 2 ? 'point' : 'points'
   return (
     <>
-      Départ à {fmtPct(t.tendanciel[0].depensesPct)} du PIB en 2026 (52,2 % recettes + 5,5 % déficit ; 57,9 % dès 2028). En 2030, les dépenses totales atteignent{' '}
+      Départ à {fmtPct(t.tendanciel[0].depensesPct)} du PIB en 2026 (52,2 % recettes + 5,5 % déficit ; {fmtPct(t30.depensesPct)} en tendanciel 2030 avec refinancement endogène de la dette). En 2030, les dépenses totales atteignent{' '}
       {fmtPct(p30.depensesPct)} du PIB ({fmtNombre(ecart, 1, true)} {unite}) : dépenses primaires (nouvelles, nouveaux habitants, bonification, nettes des coûts évités)
       plus la charge d’intérêts nette dynamique (Recettes − Dépenses = Solde).
     </>
@@ -149,11 +149,13 @@ function ImpactMarcheTravail({
   avec,
   sans,
   offreElastique,
+  tauxRecettesActivitePct,
   onBasculer,
 }: {
   avec: Trajectoires
   sans: Trajectoires
   offreElastique: boolean
+  tauxRecettesActivitePct: number
   onBasculer: (offreElastique: boolean) => void
 }) {
   const a35 = avec.programme[avec.programme.length - 1]
@@ -178,8 +180,8 @@ function ImpactMarcheTravail({
         </button>
       </div>
       <p className="mt-1 text-xs text-ink-soft">
-        Comparaison à réglages identiques entre un marché du travail contraint par métiers (tensions ROME, dépenses des nouveaux habitants {fmtMd(-e35.depensesNouveauxHabitants, { signe: true })} en 2035,
-        cotisations de régularisation {fmtMd(e35.recettesRegularisation, { signe: true })} en 2035) et une offre de travail élastique (emplois pourvus sans goulot sectoriel ni flux migratoire supplémentaire).
+        Comparaison à réglages identiques entre un marché du travail contraint par métiers (tensions ROME, canal offre migratoire {fmtMd(e35.deltaPibMigration, { signe: true })} de PIB et {fmtNombre(e35.deltaPibMigration * (tauxRecettesActivitePct / 100), 1, true)} Md€ de recettes induites en 2035,
+        dépenses des nouveaux habitants {fmtMd(-e35.depensesNouveauxHabitants, { signe: true })} en 2035, cotisations de régularisation {fmtMd(e35.recettesRegularisation, { signe: true })} en 2035) et une offre de travail élastique (emplois pourvus sans goulot sectoriel ni flux migratoire supplémentaire).
       </p>
       <div className="mt-2.5 grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
         <div className="rounded-lg bg-surface p-2.5">
@@ -240,6 +242,7 @@ function DecompositionEffet({ t, params }: { t: Trajectoires; params: Simulation
     [`dont capacités de production (capital accumulé × ${fmtNombre(params.rendementCapitalPct, 0)} %)`, (e) => e.deltaPibOffre],
     ['dont baisse de la facture d’électricité (+0,14 × baisse de la facture)', (e) => e.deltaPibElectricite],
     [`dont report de la demande vers des produits français (${fmtNombre(params.substitutionImports, 2)} pt/pt PIB)`, (e) => e.deltaPibSubstitution],
+    ['dont canal offre population active migratoire (θ_mig = 0,95, Ortega & Peri / FMI)', (e) => e.deltaPibMigration],
   ]
   const finance: [string, (e: (typeof effets)[number]) => string][] = [
     ['Charge d’intérêts nette payée (Md€ courants)', (e) => fmtNombre(e.interets, 1)],
@@ -398,7 +401,7 @@ export function SimulateurTab({ etat, modele }: { etat: Etat; modele: Modele }) 
         <h2 className="text-xl font-extrabold">Explorer les effets budgétaires et macroéconomiques du chiffrage AEC 2027</h2>
         <div className="mt-2 max-w-4xl space-y-2 text-sm text-ink-soft">
           <p>
-            Ce simulateur s’appuie sur le socle macroéconomique du 27/11/2026 (Insee T3 2026 à −0,2 %, acquis 2026 à +0,1 %, Commission européenne automne 2026 : dette fin 2026 à 119,2 % du PIB, 140,3 % en 2035 sans réforme)
+            Ce simulateur s’appuie sur le socle macroéconomique du 27/11/2026 (Insee T3 2026 à −0,2 %, acquis 2026 à +0,1 %, Commission européenne automne 2026 et DSM 2025 : dette fin 2026 à 119,2 % du PIB, 141,2 % en 2035 sans réforme avec déflateur cible BCE 2,0 % et intérêts endogènes)
             et propose trois scénarios de référence en comptabilité consolidée (Maastricht), tout en permettant d’ajuster chaque paramètre :
             10 filières d’investissement, Monte-Carlo (5 000 tirages), électricité régulée, rachat d’Engie portant intérêt, contrainte de main-d’œuvre et régularisation.
           </p>
@@ -555,6 +558,7 @@ export function SimulateurTab({ etat, modele }: { etat: Etat; modele: Modele }) 
           avec={trajectoiresMarcheContraint}
           sans={trajectoiresOffreElastique}
           offreElastique={offreElastique}
+          tauxRecettesActivitePct={params.tauxRecettesActivitePct}
           onBasculer={changerMarcheTravail}
         />
         <DecompositionEffet t={t} params={params} />
@@ -563,7 +567,7 @@ export function SimulateurTab({ etat, modele }: { etat: Etat; modele: Modele }) 
             Socle tendanciel (référence 27/11/2026) : PIB 2025 de {fmtNombre(hv('pib2025'), 1)} Md€ (Insee, S10), T3 2026 révisé à −0,2 % (récession technique),
             acquis 2026 à {fmtPct(hv('croissance2026'))} (Insee, S53), {fmtPct(hv('croissance2027'))} en 2027, {fmtPct(hv('croissance2028'))} en 2028 et {fmtPct(hv('croissance2029'))} en 2029 (Commission européenne, S54),
             puis {fmtPct(params.croissanceLongTermePct, 2)} par an dès 2030 (réglable ; moyenne 2027-2035 : +1,03 %/an), déflateur à {fmtPct(params.inflationPct)} dès 2029 (1,66 % / 1,53 % / 2,48 % en 2026-2028),
-            recettes à {fmtPct(hv('tauxRecettesPubliques'))} du PIB (S11), déficit tendanciel de 5,5 % (2026), 5,4 % (2027) puis 5,7 % dès 2028,
+            recettes à {fmtPct(hv('tauxRecettesPubliques'))} du PIB (S11), déficit tendanciel de 5,5 % (2026), 5,4 % (2027) et 5,7 % (2028) puis intérêts endogènes dès 2029 ({fmtPct(-t.tendanciel[6].soldePct)} en 2032, {fmtPct(-t.tendanciel[9].soldePct)} en {FIN}),
             dette fin 2026 à {fmtPct(hv('dette2026Pct'))} du PIB (convergeant vers {fmtPct(t.tendanciel[t.tendanciel.length - 1].dettePct)} en {FIN}),
             chômage BIT à {fmtPct(hv('tauxChomage2026'))} (S51), taux d’épargne à {fmtPct(hv('tauxEpargne2026'))} et TUC à {fmtPct(hv('tuc2026'))}.
           </p>

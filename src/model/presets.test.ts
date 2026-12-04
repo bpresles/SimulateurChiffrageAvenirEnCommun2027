@@ -35,20 +35,21 @@ describe('les 3 préréglages macroéconomiques de référence', () => {
       expect(s.params.ecartPrixElectricite).toBe(0)
       expect(s.params.rachatEngie).toBe(true)
       expect(s.params.croissanceLongTermePct).toBe(1.05)
-      expect(s.params.inflationPct).toBe(1.5)
+      expect(s.params.inflationPct).toBe(2.0)
+      expect(s.params.tauxRecettesActivitePct).toBe(47)
     }
   })
 
-  it('Scénario médian : Palier D = 0 % strict, Palier B = 15 % / 20 %, recouvrement pondéré 80,5 % / 86 %, x = 60 %', () => {
+  it('Scénario médian : Palier D = 0 % strict, Palier B = 15 % / 20 %, recouvrement pondéré 78,5 % / 86 %, x = 60 %', () => {
     const m = paramsPreset('median', false)
     expect([m.gelBcePct, m.primaireBcePct, m.circuitTresorPct]).toEqual([0, 0, 0])
     expect([m.bceSecondairePct, m.flechageEpargnePct]).toEqual([15, 20])
-    expect(m.recouvrementPct).toBe(80.5)
+    expect(m.recouvrementPct).toBe(78.5)
     expect(m.recettesAnneePleinePct).toBe(86)
     expect(m.partPretsUtilisesPct).toBe(60)
     expect(m.multiplicateur).toBe(1.3)
     expect(m.multiplicateurPrelevements).toBe(0.22)
-    expect(m.retoursCourantsBase).toBe(21)
+    expect(m.retoursCourantsBase).toBe(28)
   })
 
   it('Rupture / Révision des traités : strictement identique au Médian hors leviers européens et monétaires (Paliers B & D)', () => {
@@ -100,7 +101,8 @@ describe('réinitialisation des réglages', () => {
         expect(memeParamsStrict(r.params, paramsPreset(cle, elastique))).toBe(true)
         expect(r.params.cadesCompteDansSolde).toBe(false)
         expect(r.params.croissanceLongTermePct).toBe(1.05)
-        expect(r.params.inflationPct).toBe(1.5)
+        expect(r.params.inflationPct).toBe(2.0)
+        expect(r.params.tauxRecettesActivitePct).toBe(47)
         expect(r.params.sensibiliteSpread).toBe(1)
         expect(r.rho).toBe(0.5)
         expect(reconnaitrePreset(r.params)).toEqual({ cle, offreElastique: elastique })

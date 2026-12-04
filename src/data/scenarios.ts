@@ -8,7 +8,7 @@ export type CleScenario = 'median' | 'rupture' | 'complet'
 export const NOUVEAUX_PARAMS_DEFAUT = {
   multiplicateurPrelevements: 0.22,
   partBudgetaireCoutsEvitesPct: 25,
-  retoursCourantsBase: 21,
+  retoursCourantsBase: 28,
   cadesCompteDansSolde: false,
   croissanceLongTermePct: hv('croissanceLongTerme'),
   inflationPct: hv('inflation'),
@@ -47,7 +47,7 @@ const base = (
  * 1. Scénario médian (par défaut) : à traités européens constants (Palier D = 0 % strict : gel BCE, primaire BCE art. 123 TFUE,
  *    planchers obligatoires Trésor art. 63 TFUE ; Palier B : fléchage épargne 20 % sur 3,5 Md€, BCE secondaire 15 % sur 1,0 Md€),
  *    comptabilité consolidée SEC 2010 (transferts internes APU neutres = 0 Md€), recouvrement empirique pondéré par assiette
- *    (80,5 % An 1 / 86 % AP nominal soit 83,5 % effectif), prêts du pôle bancaire à 60 %, montée en charge D = 10 ans.
+ *    (78,5 % An 1 intégrant TTF 50 % et fraude 45 % / 86 % AP nominal soit ~83,2 % effectif), prêts du pôle bancaire à 60 %, montée en charge D = 10 ans.
  * 2. Rupture / Révision des traités : strictement identique au Médian sur le réalisme économique, fiscal, x = 60 %,
  *    D = 10 ans et la comptabilité consolidée (Maastricht), mais débloque les Paliers B et D à 100 % de leur plafond technique
  *    (stock BCE amorti linéairement à −60 Md€/an en nominal, primaire BCE, planchers Trésor avec partMarchePrive = 0,60).
@@ -60,13 +60,13 @@ export const SCENARIOS: Scenario[] = [
     libelle: 'Scénario médian',
     legende: 'À traités européens constants, réalisme économique et comptabilité consolidée (Maastricht)',
     description:
-      'Palier D = 0 % strict (gel BCE, primaire BCE, planchers obligatoires), Palier B = 20 % fléchage épargne / 15 % BCE secondaire, recouvrement empirique pondéré (80,5 % An 1, 86 % AP), prêts du pôle bancaire à 60 %, montée en charge 10 ans, comptabilité consolidée SEC 2010.',
+      'Palier D = 0 % strict (gel BCE, primaire BCE, planchers obligatoires), Palier B = 20 % fléchage épargne / 15 % BCE secondaire, recouvrement empirique pondéré (78,5 % An 1, 86 % AP), prêts du pôle bancaire à 60 %, montée en charge 10 ans, comptabilité consolidée SEC 2010.',
     params: base({
       horizon: 'anneePleine',
       percentile: 50,
       multiplicateur: 1.3,
       recettesAnneePleinePct: 86,
-      recouvrementPct: 80.5,
+      recouvrementPct: 78.5,
       gelBcePct: 0,
       cadesPct: 100,
       primaireBcePct: 0,
@@ -81,13 +81,13 @@ export const SCENARIOS: Scenario[] = [
     libelle: 'Rupture / Révision des traités',
     legende: 'Leviers européens et monétaires débloqués, réalisme économique maintenu',
     description:
-      'Strictement identique au Scénario médian sur le réalisme fiscal (80,5 % / 86 %), les prêts du pôle (60 %), la montée en charge (10 ans) et la comptabilité consolidée, avec Paliers B et D débloqués à 100 % (stock BCE amorti linéairement −60 Md€/an, spreads atténués sur part privée 60 %).',
+      'Strictement identique au Scénario médian sur le réalisme fiscal (78,5 % / 86 %), les prêts du pôle (60 %), la montée en charge (10 ans) et la comptabilité consolidée, avec Paliers B et D débloqués à 100 % (stock BCE amorti linéairement −60 Md€/an, spreads atténués sur part privée 60 %).',
     params: base({
       horizon: 'anneePleine',
       percentile: 50,
       multiplicateur: 1.3,
       recettesAnneePleinePct: 86,
-      recouvrementPct: 80.5,
+      recouvrementPct: 78.5,
       gelBcePct: 100,
       cadesPct: 100,
       primaireBcePct: 100,

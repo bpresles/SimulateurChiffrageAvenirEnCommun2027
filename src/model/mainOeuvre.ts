@@ -5,9 +5,13 @@ import type { SimulationParams } from './types'
 /**
  * Contrainte de main-d'œuvre, immigration de travail et régularisation (trajectoires seulement).
  *
- * Principe : le surcroît de PIB du programme suppose déjà que tous les emplois créés sont pourvus. Les travailleurs immigrés
- * n'ajoutent donc pas de PIB en plus : ils rendent possible celui déjà compté, là où il n'y a pas assez de chômeurs du métier.
- * Les emplois qui ne trouvent ni chômeur ni nouvel arrivant ne sont pas créés, et le PIB correspondant non plus.
+ * Principe :
+ * 1) Les emplois qui ne trouvent ni chômeur du métier ni nouvel arrivant (φ < 100 %) ne sont pas créés,
+ *    et le surcroît de PIB, les coûts évités et le capital correspondants disparaissent.
+ * 2) En sens inverse, les travailleurs immigrés supplémentaires qui rejoignent la population active (W_t)
+ *    génèrent un effet offre positif sur le PIB potentiel (θ_mig = 0,95, lissage 0,85 ; Ortega & Peri 2014,
+ *    FMI Jaumotte et al. 2016, d'Albis et al. 2018-2019), et entraînent des dépenses publiques variables
+ *    pour les nouveaux habitants (P_t = W_t / 0,7 à 21 300 €/hab, OCDE).
  *
  * Pour une année t et une filière f : E_f,t = emplois d'année pleine réalisés de la filière × rythme(t), avec
  * rythme(t) = min(1, (t − 2027) / D). Seule la part directe des emplois est soumise à la contrainte :

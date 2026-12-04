@@ -33,6 +33,8 @@ export function HypothesesAvancees({ params, rho, setRho, setParam, bonification
     'tauxEpargne2026',
     'tuc2026',
     'populationActive',
+    'elasticitePibMigration',
+    'lissageMigration',
     'stockBce',
     'tombeesAnnuellesBce',
     'stockBce2030',
@@ -52,7 +54,7 @@ export function HypothesesAvancees({ params, rho, setRho, setParam, bonification
             affichage={`${fmtNombre(params.retoursCourantsBase, 0)} Md€`}
             texteVocal={`${params.retoursCourantsBase} milliards d'euros`}
             badge={<Badge statut="hypothese-modele" court />}
-            aide="Calibré à 21 Md€ (multiplicateur moyen pondéré ~0,36 AP / 0,55 An 1 sur 166,7 Md€ de dépenses courantes ; valeur d’origine Gemini : 14 Md€). Proportionnel au multiplicateur."
+            aide="Calibré à 28 Md€ (multiplicateur moyen pondéré ~0,36 AP / 0,55 An 1 sur 166,7 Md€ de dépenses courantes avec stabilisateur à 47 centimes ; valeur d’origine Gemini : 14 Md€). Proportionnel au multiplicateur."
           />
           <Slider
             label="Croissance réelle du PIB sans le programme, à moyen terme (dès 2030)"
@@ -70,7 +72,7 @@ export function HypothesesAvancees({ params, rho, setRho, setParam, bonification
             affichage={`${fmtPct(params.inflationPct)} par an`}
             texteVocal={`${fmtNombre(params.inflationPct)} pour cent par an`}
             badge={<Badge statut="officiel" court />}
-            aide="Déflateur du PIB à moyen terme (1,5 % par défaut dès 2029 ; 1,66 % / 1,53 % / 2,48 % en 2026-2028 selon CE S54) : conduit à une dette tendancielle de 133,3 % en 2032 et 140,3 % du PIB en 2035."
+            aide="Déflateur du PIB à moyen terme (2,0 % par défaut dès 2029, cible officielle BCE S58 ; 1,66 % / 1,53 % / 2,48 % en 2026-2028 selon CE S54) : conduit avec les intérêts endogènes à une dette tendancielle de 133,0 % en 2032 et 141,2 % du PIB en 2035."
           />
           <Slider
             label="Sensibilité des spreads OAT (Borgy et al. / Laubach)"
@@ -88,7 +90,7 @@ export function HypothesesAvancees({ params, rho, setRho, setParam, bonification
             affichage={`${fmtNombre(params.ecartDepensesPct, 1, true)} point par an`}
             texteVocal={`${fmtNombre(params.ecartDepensesPct)} point par an`}
             badge={<Badge statut="hypothese-modele" court />}
-            aide="Écart entre la croissance des dépenses primaires tendancielles et celle du PIB. À 0, la structure 2028 est prolongée à politique inchangée (déficit tendanciel de 5,7 % dès 2028) ; négatif, il se réduit ; positif, il se creuse."
+            aide="Écart entre la croissance des dépenses primaires tendancielles et celle du PIB. À 0, les dépenses primaires restent à leur part 2028 (54,6 % du PIB) tandis que les intérêts évoluent de façon endogène dès 2029 (déficit tendanciel de 6,5 % en 2032 et 6,9 % en 2035) ; négatif, il se réduit ; positif, il se creuse."
           />
           <Slider
             label="Recettes publiques par euro de PIB supplémentaire"
@@ -97,7 +99,7 @@ export function HypothesesAvancees({ params, rho, setRho, setParam, bonification
             affichage={`${fmtNombre(params.tauxRecettesActivitePct, 0)} centimes par euro`}
             texteVocal={`${fmtNombre(params.tauxRecettesActivitePct, 0)} centimes par euro de PIB`}
             badge={<Badge statut="hypothese-modele" court />}
-            aide="Impôts et cotisations rapportés par le surcroît d’activité créé par le programme (et perdus sur l’activité freinée par les prélèvements nouveaux). Valeur par défaut : 35 centimes."
+            aide="Impôts et cotisations rapportés par le surcroît d’activité créé par le programme (et perdus sur l’activité freinée par les prélèvements nouveaux). Valeur par défaut : 47 centimes (semi-élasticité totale ~0,57–0,58 pt de solde par pt de PIB, PFL 2026 S59)."
           />
           <Slider
             label="Effet durable des investissements sur le PIB"
@@ -209,8 +211,8 @@ export function HypothesesAvancees({ params, rho, setRho, setParam, bonification
             </label>
           </div>
           <p className="text-xs text-ink-soft">
-            Le surcroît de PIB suppose déjà que tous les emplois créés sont pourvus : les travailleurs immigrés rendent possible celui déjà compté là où les chômeurs du métier ne suffisent pas.
-            Décocher la case ci-dessus (ou basculer le sélecteur « Marché du travail » sur « Offre élastique ») neutralise les goulots sectoriels, les dépenses des nouveaux habitants et les cotisations de régularisation.
+            Les travailleurs immigrés rendent possibles les emplois que les chômeurs du métier ne suffisent pas à pourvoir et alimentent le canal offre migratoire sur le PIB potentiel (θ_mig = 0,95, Ortega &amp; Peri / FMI S62, d’Albis et al. S63).
+            Décocher la case ci-dessus (ou basculer le sélecteur « Marché du travail » sur « Offre élastique ») neutralise les goulots sectoriels, le canal offre migratoire, les dépenses des nouveaux habitants et les cotisations de régularisation.
           </p>
           <Slider
             label="Part des demandeurs d’emploi du métier mobilisables"
@@ -230,7 +232,7 @@ export function HypothesesAvancees({ params, rho, setRho, setParam, bonification
             texteVocal={`${fmtNombre(params.partEmploisManquantsImmigrationPct, 0)} pour cent des emplois manquants pourvus par une nouvelle immigration de travail`}
             badge={<Badge statut="hypothese-modele" court />}
             disabled={!params.modulesMainOeuvreActifs}
-            aide="100 % par défaut (0,7 actif par migrant net, S42 ; 21 300 € de dépense publique variable par habitant en euros 2025, OCDE S45-S46). Le reste n’est pas créé."
+            aide="100 % par défaut (0,7 actif par migrant net, S42 ; élasticité PIB potentiel θ_mig = 0,95, S62-S63 ; 21 300 € de dépense publique variable par habitant en euros 2025, OCDE S45-S46). Le reste n’est pas créé."
           />
           <Slider
             label="Personnes régularisées"

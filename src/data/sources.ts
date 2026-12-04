@@ -14,7 +14,7 @@ export const STATUTS: Record<StatutFiabilite, InfoStatut> = {
   officiel: {
     label: 'Source officielle',
     description:
-      'Chiffre repris d’un document officiel : programme (S1 à S6), Banque de France (S7, S13, S18), BCE (S8, S9), Insee (S10 à S12, S51 à S53), projet de loi de finances 2027 (S14), Commission européenne (S54) ou Agence France Trésor (S55) ; socle macroéconomique mis à jour le 27/11/2026 (S53, S54, S55). Les études S15 à S17 servent de repères pour l’effet durable des investissements, le bilan espagnol S19 pour la part des prêts empruntée et le rythme des investissements, et Laubach (S56) ainsi que Borgy et al. (S57) pour la sensibilité des spreads souverains OAT. Les comptes nationaux de l’Insee (S31), son tableau « made in France » (S37 : 32,3 % d’importations sur la FBCF), les études et rapports S32 à S35 et la note de FIPECO (S36) documentent le rendement du capital (2 % par an), le contenu en importations de l’investissement et le report de la demande (0,45) : ces paramètres sont des hypothèses de modélisation dérivées de ces sources. Les sources S20 à S30 documentent l’électricité à prix régulé et le rachat d’Engie ; les chiffres de marché d’Engie (S28, S29) sont des sources secondaires. Les demandeurs d’emploi (S38) et les projets de recrutement (S39) sont des données brutes officielles ; S40 à S50 documentent la main-d’œuvre, l’immigration de travail et la régularisation.',
+      'Chiffre repris d’un document officiel : programme (S1 à S6), Banque de France (S7, S13, S18), BCE (S8, S9), Insee (S10 à S12, S51 à S53), projet de loi de finances 2027 (S14), Commission européenne (S54, S58) ou Agence France Trésor (S55) ; socle macroéconomique mis à jour le 27/11/2026 (S53, S54, S55) et prolongé 2029-2035 selon S58 et S59. Les études S15 à S17 servent de repères pour l’effet durable des investissements, le bilan espagnol S19 pour la part des prêts empruntée et le rythme des investissements, Laubach (S56) ainsi que Borgy et al. (S57) pour la sensibilité des spreads souverains OAT, le Public Finance Lab (S59) pour la semi-élasticité des stabilisateurs automatiques (~0,57 pt), Capelle-Blancard (S60) pour le rendement empirique de la TTF et la DGFiP (S61) pour le recouvrement du contrôle fiscal. Les comptes nationaux de l’Insee (S31), son tableau « made in France » (S37 : 32,3 % d’importations sur la FBCF), les études et rapports S32 à S35 et la note de FIPECO (S36) documentent le rendement du capital (2 % par an), le contenu en importations de l’investissement et le report de la demande (0,45) : ces paramètres sont des hypothèses de modélisation dérivées de ces sources. Les sources S20 à S30 documentent l’électricité à prix régulé et le rachat d’Engie ; les chiffres de marché d’Engie (S28, S29) sont des sources secondaires. Les demandeurs d’emploi (S38) et les projets de recrutement (S39) sont des données brutes officielles ; S40 à S50, S62 et S63 documentent la main-d’œuvre, l’impact macroéconomique et budgétaire de l’immigration de travail (élasticité offre 0,95) et la régularisation.',
   },
   'estimation-externe': {
     label: 'Estimation externe citée',
@@ -32,7 +32,7 @@ export const STATUTS: Record<StatutFiabilite, InfoStatut> = {
   },
 }
 
-export type SourceId = 'S1' | 'S2' | 'S3' | 'S4' | 'S5' | 'S6' | 'S7' | 'S8' | 'S9' | 'S10' | 'S11' | 'S12' | 'S13' | 'S14' | 'S15' | 'S16' | 'S17' | 'S18' | 'S19' | 'S20' | 'S21' | 'S22' | 'S23' | 'S24' | 'S25' | 'S26' | 'S27' | 'S28' | 'S29' | 'S30' | 'S31' | 'S32' | 'S33' | 'S34' | 'S35' | 'S36' | 'S37' | 'S38' | 'S39' | 'S40' | 'S41' | 'S42' | 'S43' | 'S44' | 'S45' | 'S46' | 'S47' | 'S48' | 'S49' | 'S50' | 'S51' | 'S52' | 'S53' | 'S54' | 'S55' | 'S56' | 'S57'
+export type SourceId = 'S1' | 'S2' | 'S3' | 'S4' | 'S5' | 'S6' | 'S7' | 'S8' | 'S9' | 'S10' | 'S11' | 'S12' | 'S13' | 'S14' | 'S15' | 'S16' | 'S17' | 'S18' | 'S19' | 'S20' | 'S21' | 'S22' | 'S23' | 'S24' | 'S25' | 'S26' | 'S27' | 'S28' | 'S29' | 'S30' | 'S31' | 'S32' | 'S33' | 'S34' | 'S35' | 'S36' | 'S37' | 'S38' | 'S39' | 'S40' | 'S41' | 'S42' | 'S43' | 'S44' | 'S45' | 'S46' | 'S47' | 'S48' | 'S49' | 'S50' | 'S51' | 'S52' | 'S53' | 'S54' | 'S55' | 'S56' | 'S57' | 'S58' | 'S59' | 'S60' | 'S61' | 'S62' | 'S63'
 
 export interface Source {
   id: SourceId
@@ -446,7 +446,7 @@ export const SOURCES: Record<SourceId, Source> = {
     date: '17/11/2026',
     url: 'https://economy-finance.ec.europa.eu/economic-surveillance-eu-economy/economic-forecast-france_en',
     precision:
-      'Prévisions économiques d’automne 2026 pour la France : croissance +0,6 % en 2027 et +1,4 % en 2028 (0,4 % en 2026 avant la révision Insee du 27/11 à +0,1 %), déficit public à politique inchangée de 5,5 % en 2026, 5,4 % en 2027 puis 5,7 % dès 2028, charge d’intérêts à 2,6 % du PIB en 2026, 3,0 % en 2027 et 3,3 % en 2028, et dette publique de 119,2 % fin 2026 (122,1 % en 2027, 123,2 % en 2028, puis 133,3 % en 2032 et 140,3 % en 2035 à structure prolongée).',
+      'Prévisions économiques d’automne 2026 pour la France (2026-2028) : croissance +0,6 % en 2027 et +1,4 % en 2028 (0,4 % en 2026 avant la révision Insee du 27/11 à +0,1 %), déficit public à politique inchangée de 5,5 % en 2026, 5,4 % en 2027 et 5,7 % en 2028, charge d’intérêts à 2,6 % du PIB en 2026, 3,0 % en 2027 et 3,3 % en 2028, et dette publique de 119,2 % fin 2026, 122,1 % en 2027 et 123,2 % en 2028 (prolongée 2029-2035 par refinancement endogène au taux OAT et cible BCE 2,0 %, S58-S59).',
   },
   S55: {
     id: 'S55',
@@ -471,6 +471,54 @@ export const SOURCES: Record<SourceId, Source> = {
     url: 'https://doi.org/10.2139/ssrn.1943516',
     precision:
       'Modélisation jointe des courbes de taux souverains, de la soutenabilité budgétaire et du risque de défaut / institutionnel en zone euro. Sert de repère à la prime de risque OAT continue et à la prime de friction institutionnelle en cas de remise en cause unilatérale des traités européens.',
+  },
+  S58: {
+    id: 'S58',
+    titre: 'Commission européenne, « Debt Sustainability Monitor 2025 » — Trajectoire France à politique inchangée',
+    date: '2025-2026',
+    url: 'https://economy-finance.ec.europa.eu/',
+    precision:
+      'Convention d’ancrage du déflateur à moyen terme sur la cible officielle d’inflation de la BCE (2,0 %/an dès 2029) et dynamique endogène de charge d’intérêts par refinancement du stock de dette au taux de marché.',
+  },
+  S59: {
+    id: 'S59',
+    titre: 'A.-L. Delatte et A. Guillaume (Public Finance Lab), « Rétablir les comptes publics sans sacrifier l’avenir »',
+    date: 'décembre 2026',
+    url: 'https://publicfinancelab.eu/',
+    precision:
+      'Semi-élasticité des stabilisateurs automatiques en France (~0,57 pt de solde par point de PIB réel, correspondant à ~47 centimes de recettes par euro de PIB avec effet dénominateur), cohérence DSM 2025 et chiffrage des mesures fiscales et budgétaires.',
+  },
+  S60: {
+    id: 'S60',
+    titre: 'G. Capelle-Blancard, « La taxation des transactions financières : optimiser le dispositif français »',
+    date: '2024',
+    url: 'https://www.parisschoolofeconomics.eu/',
+    precision:
+      'Rendement empirique estimé à ~2 Md€/an à 0,6 % avec élargissement aux transactions intrajournalières (vs 5 Md€ affichés en An 1 : pondération à 50 % dans les scénarios réalistes).',
+  },
+  S61: {
+    id: 'S61',
+    titre: 'DGFiP et Sénat (Commission des finances), bilan du contrôle fiscal 2025',
+    date: '2025-2026',
+    url: 'https://www.impots.gouv.fr/',
+    precision:
+      'Rendement incrémental du contrôle fiscal (~2,8 Md€/an via ciblage IA/data mining hors facturation électronique déjà votée) : pondération empirique à 45 % sur la ligne fraude fiscale.',
+  },
+  S62: {
+    id: 'S62',
+    titre: 'F. Ortega et G. Peri (2014, JIE) ; F. Jaumotte, K. Koloskova et S. Saxena (FMI, 2016)',
+    date: '2014–2016',
+    url: 'https://www.imf.org/en/Publications/Spillover-Notes',
+    precision:
+      'Ortega & Peri (2014, Journal of International Economics 92(2)) et FMI Spillover Note 2016/008 : ajustement du capital physique et complémentarité des compétences lors d’un accroissement de la population active migratoire, fondant l’élasticité du PIB potentiel calibrée à 0,95.',
+  },
+  S63: {
+    id: 'S63',
+    titre: 'H. d’Albis, E. Boubtane et D. Coulibaly (2018–2019) ; X. Chojnicki, L. Ragot et N.-P. Sokhna (CEPII, 2022)',
+    date: '2018–2022',
+    url: 'https://www.science.org/doi/10.1126/sciadv.aaq0883',
+    precision:
+      'Science Advances 4(6) / JEDC 2019 et Revue économique 73 (CEPII) : absence de hausse du chômage agrégé et contribution macroéconomique et budgétaire nette positive d’actifs immigrés en emploi (solde net comptable de l’ensemble de la population immigrée entre −0,5 % et +0,05 % du PIB).',
   },
 }
 

@@ -46,11 +46,13 @@ describe('synchronisation URL (?scenario=median|rupture|complet et curseurs)', (
     expect(e.onglet).toBe('simulateur')
   })
 
-  it('valeurs par défaut : Scénario médian, socle 27/11/2026 (gLT=1,05 %, infl=1,5 %, CADES=false, x=60 %, spread=1,0)', () => {
+  it('valeurs par défaut : Scénario médian, socle 27/11/2026 (gLT=1,05 %, infl=2,0 % BCE, taux=47 %, CADES=false, x=60 %, spread=1,0)', () => {
     const d = lireUrl('').params
     expect(d).toEqual(PARAMS_PAR_DEFAUT)
     expect(d.croissanceLongTermePct).toBe(1.05)
-    expect(d.inflationPct).toBe(1.5)
+    expect(d.inflationPct).toBe(2.0)
+    expect(d.tauxRecettesActivitePct).toBe(47)
+    expect(d.recouvrementPct).toBe(78.5)
     expect(d.cadesCompteDansSolde).toBe(false)
     expect(d.partPretsUtilisesPct).toBe(60)
     expect(d.bceSecondairePct).toBe(15)

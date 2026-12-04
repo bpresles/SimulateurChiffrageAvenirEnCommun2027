@@ -83,14 +83,19 @@ describe('socle macroéconomique tendanciel (référence 27/11/2026 + CE automne
     expect(p26.tauxOatPct).toBeCloseTo(4.0, 9)
   })
 
-  it('trajectoire tendancielle sans réforme : déficit 5,4 % (2027) puis 5,7 % (2028-2035), dette 133,3 % (2032) et 140,3 % (2035)', () => {
+  it('trajectoire tendancielle sans réforme : déficit 5,4 % (2027), 5,7 % (2028) puis intérêts endogènes (6,12 % en 2030, 6,47 % en 2032, 6,93 % en 2035), dette 133,0 % (2032) et 141,2 % (2035)', () => {
     const pts = tendanciel().points
     expect(annee(pts, 2027).soldePct).toBeCloseTo(-5.4, 9)
     expect(annee(pts, 2028).soldePct).toBeCloseTo(-5.7, 9)
-    expect(annee(pts, 2032).soldePct).toBeCloseTo(-5.7, 9)
-    expect(annee(pts, 2035).soldePct).toBeCloseTo(-5.7, 9)
-    expect(annee(pts, 2032).dettePct).toBeCloseTo(133.34, 1)
-    expect(annee(pts, 2035).dettePct).toBeCloseTo(140.26, 1)
+    expect(annee(pts, 2030).soldePct).toBeCloseTo(-6.12, 2)
+    expect(annee(pts, 2032).soldePct).toBeCloseTo(-6.47, 2)
+    expect(annee(pts, 2035).soldePct).toBeCloseTo(-6.93, 2)
+    expect(annee(pts, 2032).dettePct).toBeCloseTo(132.97, 1)
+    expect(annee(pts, 2035).dettePct).toBeCloseTo(141.18, 1)
+    expect(annee(pts, 2029).tauxApparentPct).toBeGreaterThan(annee(pts, 2028).tauxApparentPct)
+    expect(annee(pts, 2032).tauxApparentPct).toBeGreaterThan(annee(pts, 2029).tauxApparentPct)
+    expect(annee(pts, 2035).tauxApparentPct).toBeGreaterThan(annee(pts, 2032).tauxApparentPct)
+    expect(annee(pts, 2035).tauxApparentPct).toBeLessThan(annee(pts, 2035).tauxOatPct)
     for (const p of pts) expect(p.recettes - p.depenses).toBeCloseTo(p.solde, 9)
   })
 
@@ -172,6 +177,16 @@ describe('bloc dynamique d’intérêts, spreads OAT et Engie portant intérêt'
         expect(pt.recettesPct - pt.depensesPct).toBeCloseTo(pt.soldePct, 9)
         expect(pt.solde - td.solde).toBeCloseTo(ef.effet, 9)
         expect(pt.pib - td.pib).toBeCloseTo(ef.deltaPib, 9)
+        expect(ef.deltaPib).toBeCloseTo(
+          ef.deltaPibFilieres +
+            ef.deltaPibDepensesCourantes +
+            ef.deltaPibRecessif +
+            ef.deltaPibOffre +
+            ef.deltaPibSubstitution +
+            ef.deltaPibElectricite +
+            ef.deltaPibMigration,
+          9,
+        )
         const reconst =
           ef.prelevements + ef.recettesInduites + ef.coutsEvites + ef.cades + ef.electriciteDirect + ef.recettesRegularisation -
           ef.depenses - ef.depensesNouveauxHabitants - ef.frictions - ef.deltaInteretsNet
@@ -237,7 +252,7 @@ describe('contenu en importations FBCF (32,3 %, S37), surchauffe > 1,2 % PIB et 
     const e30 = annee(t.effets, 2030)
     const b30 = annee(t.tendanciel, 2030)
     const b27 = annee(t.tendanciel, 2027)
-    // prix30 = déflateur 2030 / déflateur 2027 = 1,0248 * 1,015 * 1,015
+    // prix30 = déflateur 2030 / déflateur 2027 = 1,0248 * 1,02 * 1,02
     const prix30 = (1 + hv('deflateur2028') / 100) * Math.pow(1 + complet.inflationPct / 100, 2)
     const brut = rythmeInvestissement(2030, t.composantesAP.pibFilieres, 10) * facteurCycleAnnee(2030) * FACTEUR_FBCF_IMPORT * prix30
     const seuil = 0.012 * b30.pib
@@ -264,7 +279,7 @@ describe('contenu en importations FBCF (32,3 %, S37), surchauffe > 1,2 % PIB et 
 })
 
 describe('marché du travail contraint par métiers vs offre de travail élastique', () => {
-  it('offre élastique (modulesMainOeuvreActifs: false) annule dépenses nouveaux habitants, régularisation et goulot métiers', () => {
+  it('offre élastique (modulesMainOeuvreActifs: false) annule canal offre migratoire, dépenses nouveaux habitants, régularisation et goulot métiers', () => {
     const avec = trajectoiresPourParams(median)
     const sans = trajectoiresPourParams({ ...median, modulesMainOeuvreActifs: false })
     for (const e of sans.effets) {
@@ -272,11 +287,17 @@ describe('marché du travail contraint par métiers vs offre de travail élastiq
       expect(e.recettesRegularisation).toBe(0)
       expect(e.travailleursImmigres).toBe(0)
       expect(e.emploisNonCrees).toBe(0)
+      expect(e.deltaPibMigration).toBe(0)
     }
-    // En marché contraint avec φ = 100 %, PIB identique à l'offre élastique, mais coûts migrants et recettes régularisation actifs
-    expect(annee(avec.programme, 2035).pib).toBeCloseTo(annee(sans.programme, 2035).pib, 9)
-    expect(annee(avec.effets, 2035).depensesNouveauxHabitants).toBeGreaterThan(0)
-    expect(annee(avec.effets, 2035).recettesRegularisation).toBeGreaterThan(0)
+    // En marché contraint avec φ = 100 %, l'immigration de travail génère un effet offre positif (θ_mig = 0,95),
+    // des dépenses de nouveaux habitants et des recettes de régularisation ; en Médian, le solde net 2035 est meilleur
+    // qu'en offre élastique (cohérent avec Ortega & Peri / FMI / d'Albis et al.).
+    const e35 = annee(avec.effets, 2035)
+    expect(e35.deltaPibMigration).toBeGreaterThan(10)
+    expect(annee(avec.programme, 2035).pib - annee(sans.programme, 2035).pib).toBeCloseTo(e35.deltaPibMigration, 9)
+    expect(e35.depensesNouveauxHabitants).toBeGreaterThan(0)
+    expect(e35.recettesRegularisation).toBeGreaterThan(0)
+    expect(annee(avec.programme, 2035).solde).toBeGreaterThan(annee(sans.programme, 2035).solde)
     // En offre élastique, le chômage BIT baisse tout de même grâce aux emplois des filières
     expect(annee(sans.programme, 2035).tauxChomagePct).toBeLessThan(8.2)
   })
@@ -340,12 +361,12 @@ describe('électricité à prix régulé et amélioration du déficit', () => {
     const t = trajectoiresPourParams(complet)
     const a = ameliorationDeficit(t)
     expect(a.annee).toBe(2030)
-    expect(a.deficitTendanciel).toBeCloseTo(5.7, 9)
+    expect(a.deficitTendanciel).toBeCloseTo(6.12, 2)
     expect(a.pointsPib).toBeGreaterThan(0)
     expect(a.suffisant).toBe(false)
 
-    // Vérification sans croissance/inflation/spread/cycle : retours courants + récessif à 35 % égalent ceux du moteur
-    const m = macro({ ...FIGE, tauxRecettesActivitePct: 35, rendementCapitalPct: 0, substitutionImports: 0 })
+    // Vérification sans croissance/inflation/spread/cycle : retours courants + récessif à 47 % égalent ceux du moteur
+    const m = macro({ ...FIGE, tauxRecettesActivitePct: 47, rendementCapitalPct: 0, substitutionImports: 0 })
     const e = annee(calculerTrajectoire(COMPOSANTES_NULLES, { ...c, pibFilieres: 0, investissement: 0 }, 0, m).effets, 2030)
     expect(e.recettesInduites).toBeCloseTo(r.retoursCourants + r.effetRecessif, 9)
     expect(macroDepuisParams(median).croissanceLongTermePct).toBe(1.05)

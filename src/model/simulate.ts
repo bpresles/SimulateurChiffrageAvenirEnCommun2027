@@ -165,7 +165,7 @@ export function simuler(
         hv('penteChocDeficitPrimaire') * Math.max(0, deltaDefPct - hv('seuilChocDeficitPrimaire')),
       )
       const conflitUe = params.gelBcePct === 0 && params.primaireBcePct === 0 && params.circuitTresorPct === 0
-      const defEstimePct = 5.7 + deltaDefPct
+      const defEstimePct = 6.12 + deltaDefPct
       const ratioConflit = Math.min(
         1,
         Math.max(

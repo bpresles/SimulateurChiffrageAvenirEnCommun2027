@@ -52,7 +52,7 @@ export function CurseursEconomie({ params, r, setParam }: Props) {
         affichage={`${fmtPct(params.recettesAnneePleinePct, 0)} (${fmtMd(r.recettesAPNominal)})`}
         texteVocal={`${params.recettesAnneePleinePct} pour cent, soit ${fmtNombre(r.recettesAPNominal)} milliards d'euros avant recouvrement`}
         badge={<Badge statut="hypothese-non-sourcee" court />}
-        aide={`Après recouvrement : ${fmtMd(r.recettesAP)} (86 % nominal ≈ 83,5 % effectif en Médian/Rupture, moyenne pondérée dividendes / cotisations / IR-CSG / mutuelles).`}
+        aide={`Après recouvrement : ${fmtMd(r.recettesAP)} (86 % nominal ≈ 83,2 % effectif en Médian/Rupture, moyenne pondérée dividendes / cotisations / IR-CSG / mutuelles).`}
       />
       <Slider
         label="Recouvrement des recettes du cadrage"
@@ -61,7 +61,7 @@ export function CurseursEconomie({ params, r, setParam }: Props) {
         affichage={`${fmtPct(params.recouvrementPct, 1)} (${fmtMd(r.recettesAn1)})`}
         texteVocal={`${fmtNombre(params.recouvrementPct, 1)} pour cent, soit ${fmtNombre(r.recettesAn1)} milliards d'euros`}
         badge={<Badge statut="officiel" court />}
-        aide="Part des 106,4 Md€ annoncés effectivement perçue (80,5 % en Médian/Rupture : moyenne empirique pondérée par assiette, dont 78 % sur très hauts patrimoines/capital, repère Norvège)."
+        aide="Part des 106,4 Md€ annoncés effectivement perçue (78,5 % en Médian/Rupture : moyenne empirique pondérée par assiette, dont 78 % sur très hauts patrimoines/capital, 50 % sur TTF Capelle-Blancard 2024 S60 et 45 % sur fraude fiscale DGFiP 2025 S61)."
       />
       <Slider
         label="Multiplicateur récessif des prélèvements nouveaux"
